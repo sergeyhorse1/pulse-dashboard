@@ -4,7 +4,7 @@ import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { signIn } from "@/lib/auth";
+import { signIn, signOut } from "@/lib/auth";
 
 const DASHBOARD = "/dashboard";
 
@@ -32,6 +32,10 @@ export async function magicLinkSignIn(
     throw error;
   }
   return {};
+}
+
+export async function signOutAction(): Promise<void> {
+  await signOut({ redirectTo: "/login" });
 }
 
 export async function demoSignIn(): Promise<void> {

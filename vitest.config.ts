@@ -9,7 +9,9 @@ export default defineConfig({
     },
   },
   test: {
+    // node по умолчанию; компонентные тесты объявляют jsdom докблоком
+    // `// @vitest-environment jsdom` в шапке файла.
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 });
