@@ -6,36 +6,39 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { ConnectionStatusBadge } from "@/components/connections/connection-status-badge";
-import { connectProvider, disconnectProvider } from "@/lib/actions/connections";
+import {
+  connectProvider,
+  disconnectProvider,
+  startConnectSession,
+} from "@/lib/actions/connections";
 import { isConnected, type ConnectionView } from "@/lib/connections";
 
 type Props = {
-  publicKey: string;
   connectUrl: string;
   connections: ConnectionView[];
 };
 
-export function ProviderConnections({
-  publicKey,
-  connectUrl,
-  connections,
-}: Props) {
+export function ProviderConnections({ connectUrl, connections }: Props) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-
-  // Одна инстанция frontend-SDK. publicKey/host приходят пропсами из серверного
-  // env (валидированного zod) — клиент не читает process.env напрямую.
-  const nango = React.useMemo(
-    () => new Nango({ publicKey, host: connectUrl }),
-    [publicKey, connectUrl],
-  );
 
   const runConnect = React.useCallback(
     async (view: ConnectionView) => {
       setError(null);
       setBusy(view.provider);
       try {
+        // Session token минтит сервер (scope — session user); public key в этом
+        // окружении Nango недоступен. Инстанс SDK на попытку — токен короткоживущий.
+        const sess = await startConnectSession();
+        if (!sess.ok) {
+          setError(sess.error);
+          return;
+        }
+        const nango = new Nango({
+          connectSessionToken: sess.token,
+          host: connectUrl,
+        });
         // OAuth-попап Nango. connectionId детерминирован сервером — клиент не
         // может подставить чужой. По успеху фиксируем строку server action'ом.
         await nango.auth(view.provider, view.connectionId, {
@@ -57,7 +60,7 @@ export function ProviderConnections({
         setBusy(null);
       }
     },
-    [nango, router],
+    [connectUrl, router],
   );
 
   const runDisconnect = React.useCallback(

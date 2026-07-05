@@ -25,6 +25,13 @@ vi.mock("@/lib/nango", () => ({
 const authMock = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth: () => authMock() }));
 
+// Connect эмитит connection.created — шину событий в юнитах глушим.
+const sendEvent = vi.fn();
+vi.mock("@/inngest/client", () => ({
+  inngest: { send: (...args: unknown[]) => sendEvent(...args) },
+  connectionCreated: { event: "pulse/connection.created" },
+}));
+
 // In-memory таблица connections. Строки хранятся по JS-ключам; предикаты
 // резолвят column-объект → JS-ключ через getTableColumns.
 type Row = Record<string, unknown>;
@@ -41,6 +48,19 @@ function matches(cond: any, row: Row): boolean {
 
 function createFakeDb() {
   return {
+    select() {
+      let cond: unknown;
+      const builder: any = {
+        from() {
+          return builder;
+        },
+        where(c: unknown) {
+          cond = c;
+          return Promise.resolve(state.rows.filter((r) => matches(cond, r)));
+        },
+      };
+      return builder;
+    },
     insert() {
       let values: Row = {};
       let done = false;
@@ -115,6 +135,8 @@ beforeEach(() => {
   authMock.mockReset();
   deleteNangoConnection.mockReset();
   deleteNangoConnection.mockResolvedValue(undefined);
+  sendEvent.mockReset();
+  sendEvent.mockResolvedValue(undefined);
 });
 
 describe("connectProvider — auth-гейт", () => {
@@ -163,6 +185,43 @@ describe("connectProvider — идемпотентность (upsert по userId
     const rows = state.rows.filter((r) => r.provider === "github");
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe("active");
+  });
+});
+
+describe("connectProvider — бэкфилл-событие только когда нужно", () => {
+  it("первое подключение → эмитит connection.created", async () => {
+    signedIn("user-a");
+    await connectProvider("github");
+    expect(sendEvent).toHaveBeenCalledTimes(1);
+    expect(sendEvent).toHaveBeenCalledWith({
+      name: "pulse/connection.created",
+      data: { userId: "user-a", provider: "github" },
+    });
+  });
+
+  it("повторный connect уже активной → НЕ эмитит (без лишнего 90-дн бэкфилла)", async () => {
+    signedIn("user-a");
+    await connectProvider("github");
+    sendEvent.mockClear();
+    await connectProvider("github");
+    expect(sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("реконнект из disconnected → снова эмитит бэкфилл", async () => {
+    signedIn("user-a");
+    await connectProvider("github");
+    await disconnectProvider("github");
+    sendEvent.mockClear();
+    await connectProvider("github");
+    expect(sendEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("сбой шины событий не валит connect (строка уже записана)", async () => {
+    signedIn("user-a");
+    sendEvent.mockRejectedValueOnce(new Error("inngest down"));
+    const res = await connectProvider("stripe");
+    expect(res).toEqual({ ok: true });
+    expect(state.rows).toHaveLength(1);
   });
 });
 

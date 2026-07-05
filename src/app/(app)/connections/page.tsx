@@ -51,7 +51,6 @@ export default async function ConnectionsPage() {
         Pulse.
       </p>
       <ProviderConnections
-        publicKey={env.NEXT_PUBLIC_NANGO_PUBLIC_KEY}
         connectUrl={env.NEXT_PUBLIC_NANGO_CONNECT_URL}
         connections={views}
       />
