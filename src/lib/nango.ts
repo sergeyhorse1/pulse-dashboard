@@ -55,8 +55,17 @@ export async function nangoProxy<T = unknown>(
 // Connect session token для frontend-SDK. В этом окружении Nango legacy
 // public-key флоу недоступен — connect идёт через короткоживущий session-токен,
 // минтится сервером по end_user.id = userId (клиент секретный ключ не видит).
-export async function createNangoSession(userId: string): Promise<string> {
-  const res = await nango.createConnectSession({ end_user: { id: userId } });
+// allowed_integrations скоупит сессию на ОДНУ интеграцию → Connect UI пропускает
+// экран «Select Integration» и открывает нужный провайдер сразу (иначе всплывают
+// лишние дефолтные интеграции окружения).
+export async function createNangoSession(
+  userId: string,
+  provider: Provider,
+): Promise<string> {
+  const res = await nango.createConnectSession({
+    end_user: { id: userId },
+    allowed_integrations: [providerConfigKey(provider)],
+  });
   return res.data.token;
 }
 

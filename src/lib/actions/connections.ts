@@ -23,14 +23,14 @@ const CONNECTIONS_PATH = "/connections";
 
 // Минтит Connect session token для текущего юзера: фронт открывает OAuth-попап
 // не с public key, а с этим токеном. Скоуп — session user.id, поэтому чужой
-// connect не смайнтить.
-export async function startConnectSession(): Promise<SessionResult> {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) {
-    return { ok: false, error: "You need to be signed in." };
-  }
-  const token = await createNangoSession(userId);
+// connect не смайнтить. provider приходит от клиента (недоверенный) → валидируем
+// через requireSession, затем скоупим сессию на его интеграцию (одна в пикере).
+export async function startConnectSession(
+  rawProvider: unknown,
+): Promise<SessionResult> {
+  const guard = await requireSession(rawProvider);
+  if (!guard.ok) return guard;
+  const token = await createNangoSession(guard.userId, guard.provider);
   return { ok: true, token };
 }
 

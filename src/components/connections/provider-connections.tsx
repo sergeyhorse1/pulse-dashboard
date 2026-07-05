@@ -43,18 +43,28 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
           // сверит владельца перед записью.
           const { connectionId } = event.payload;
           void (async () => {
+            let connected = false;
             try {
               const res = await connectProvider(view.provider, connectionId);
               if (!res.ok) {
                 setError(res.error);
               } else {
-                router.refresh();
+                connected = true;
               }
             } catch {
               setError("Something went wrong connecting. Try again.");
             } finally {
               ui.close();
               setBusy(null);
+            }
+            // refresh ПОСЛЕ закрытия модалки: пока iframe-оверлей открыт, refetch
+            // server-компонента не долетал до видимого дерева (список висел stale
+            // до перезагрузки). Закрыли → refresh в transition → строка Connected
+            // появляется сразу.
+            if (connected) {
+              React.startTransition(() => {
+                router.refresh();
+              });
             }
           })();
         } else if (event.type === "close") {
@@ -76,7 +86,7 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
       // Токен минтим ПОСЛЕ открытия UI и скармливаем уже открытой модалке —
       // так между кликом и window.open нет await.
       void (async () => {
-        const sess = await startConnectSession();
+        const sess = await startConnectSession(view.provider);
         if (!sess.ok) {
           setError(sess.error);
           ui.close();

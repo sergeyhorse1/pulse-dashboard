@@ -163,17 +163,24 @@ beforeEach(() => {
 describe("startConnectSession — auth-гейт", () => {
   it("без сессии → отказ, session token не минтим", async () => {
     authMock.mockResolvedValue(null);
-    const res = await startConnectSession();
+    const res = await startConnectSession("github");
     expect(res.ok).toBe(false);
     expect(createNangoSession).not.toHaveBeenCalled();
   });
 
-  it("в сессии → возвращает token, скоуп по session user.id", async () => {
+  it("невалидный provider → отказ, session token не минтим", async () => {
+    signedIn("user-a");
+    const res = await startConnectSession("../evil");
+    expect(res.ok).toBe(false);
+    expect(createNangoSession).not.toHaveBeenCalled();
+  });
+
+  it("в сессии → возвращает token, скоуп по session user.id и провайдеру", async () => {
     signedIn("user-a");
     createNangoSession.mockResolvedValue("sess-token-xyz");
-    const res = await startConnectSession();
+    const res = await startConnectSession("github");
     expect(res).toEqual({ ok: true, token: "sess-token-xyz" });
-    expect(createNangoSession).toHaveBeenCalledWith("user-a");
+    expect(createNangoSession).toHaveBeenCalledWith("user-a", "github");
   });
 });
 
