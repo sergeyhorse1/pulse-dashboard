@@ -39,12 +39,13 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
           connectSessionToken: sess.token,
           host: connectUrl,
         });
-        // OAuth-попап Nango. connectionId детерминирован сервером — клиент не
-        // может подставить чужой. По успеху фиксируем строку server action'ом.
-        await nango.auth(view.provider, view.connectionId, {
+        // OAuth-попап Nango. connectionId задаёт САМ Nango (session-token флоу
+        // запрещает клиентский id) и возвращает его в result. Передаём реальный id
+        // в server action — тот сверит владельца перед записью.
+        const result = await nango.auth(view.provider, {
           detectClosedAuthWindow: true,
         });
-        const res = await connectProvider(view.provider);
+        const res = await connectProvider(view.provider, result.connectionId);
         if (!res.ok) {
           setError(res.error);
           return;

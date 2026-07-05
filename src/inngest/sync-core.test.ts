@@ -19,8 +19,13 @@ vi.mock("@/lib/sync/snapshots", () => ({
 }));
 
 const markWhere = vi.fn(() => Promise.resolve());
+// select резолвит nangoConnectionId активной connection; update — touch lastSyncedAt.
+const selectRows = vi.fn(() => Promise.resolve([{ nangoConnectionId: "nango-1" }]));
 vi.mock("@/lib/db", () => ({
-  db: { update: () => ({ set: () => ({ where: markWhere }) }) },
+  db: {
+    select: () => ({ from: () => ({ where: () => selectRows() }) }),
+    update: () => ({ set: () => ({ where: markWhere }) }),
+  },
 }));
 
 import { runProviderSync, type StepLike } from "./sync-core";
@@ -34,6 +39,8 @@ beforeEach(() => {
   upsertSnapshots.mockResolvedValue(0);
   recordedRuns.length = 0;
   markWhere.mockClear();
+  selectRows.mockReset();
+  selectRows.mockResolvedValue([{ nangoConnectionId: "nango-1" }]);
 });
 
 describe("runProviderSync — success", () => {
@@ -64,6 +71,27 @@ describe("runProviderSync — success", () => {
     expect(recordedRuns[0]).toMatchObject({ status: "success", rowsWritten: 1, provider: "stripe" });
     // Успех обновляет lastSyncedAt (touch connection).
     expect(markWhere).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("runProviderSync — нет активной connection", () => {
+  it("connection не резолвится → аудит error, 0 строк, Nango не трогаем, без throw", async () => {
+    selectRows.mockResolvedValue([]);
+
+    const res = await runProviderSync({
+      userId: "user-1",
+      provider: "stripe",
+      mode: "incremental",
+      now: new Date("2026-07-03T12:00:00Z"),
+      step,
+    });
+
+    expect(res).toEqual({ rowsWritten: 0 });
+    expect(nangoProxy).not.toHaveBeenCalled();
+    expect(upsertSnapshots).not.toHaveBeenCalled();
+    expect(recordedRuns).toHaveLength(1);
+    expect(recordedRuns[0]).toMatchObject({ status: "error", rowsWritten: 0 });
+    expect(markWhere).not.toHaveBeenCalled();
   });
 });
 

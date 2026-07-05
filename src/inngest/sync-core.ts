@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import { connections } from "@/db/schema";
 import { dateBucketsBack, toDateBucket } from "@/lib/date-bucket";
 import { db } from "@/lib/db";
-import { deriveConnectionId } from "@/lib/connection-id";
 import { nangoProxy } from "@/lib/nango";
 import {
   normalizeGithubStars,
@@ -47,7 +46,28 @@ export async function runProviderSync(args: {
 }): Promise<{ rowsWritten: number }> {
   const { userId, provider, mode, now, step } = args;
   const startedAt = now;
-  const connectionId = deriveConnectionId(userId, provider);
+
+  // Реальный connectionId присвоен Nango и хранится в connections (детерминированной
+  // схемы больше нет). Событие несёт только userId+provider, поэтому резолвим id из
+  // БД. Нет активной строки (отключили между эмиссией и обработкой) → синкать нечего;
+  // фиксируем в аудите и выходим без проброса (ретрай не транзиентный, не поможет).
+  const connectionId = await step.run("resolve-connection", () =>
+    resolveConnectionId(userId, provider),
+  );
+  if (!connectionId) {
+    await step.run("record-missing", () =>
+      recordSyncRun({
+        userId,
+        provider,
+        startedAt,
+        finishedAt: new Date(),
+        status: "error",
+        rowsWritten: 0,
+        error: "no active connection",
+      }),
+    );
+    return { rowsWritten: 0 };
+  }
 
   try {
     const rows = await step.run("fetch-normalize", () =>
@@ -99,6 +119,24 @@ export async function runProviderSync(args: {
 function safeErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   return raw.slice(0, 300);
+}
+
+// Реальный Nango connectionId активной connection пары (userId, provider).
+async function resolveConnectionId(
+  userId: string,
+  provider: Provider,
+): Promise<string | null> {
+  const rows = await db
+    .select({ nangoConnectionId: connections.nangoConnectionId })
+    .from(connections)
+    .where(
+      and(
+        eq(connections.userId, userId),
+        eq(connections.provider, provider),
+        eq(connections.status, "active"),
+      ),
+    );
+  return rows[0]?.nangoConnectionId ?? null;
 }
 
 async function touchConnectionSynced(

@@ -6,9 +6,12 @@ import { revalidatePath } from "next/cache";
 import { connections } from "@/db/schema";
 import { connectionCreated, inngest } from "@/inngest/client";
 import { auth } from "@/lib/auth";
-import { deriveConnectionId } from "@/lib/connection-id";
 import { db } from "@/lib/db";
-import { createNangoSession, deleteNangoConnection } from "@/lib/nango";
+import {
+  createNangoSession,
+  deleteNangoConnection,
+  getNangoConnectionOwner,
+} from "@/lib/nango";
 import { isProvider, type Provider } from "@/lib/providers";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -50,18 +53,37 @@ async function requireSession(
   return { ok: true, userId, provider: rawProvider };
 }
 
-// Connect + reconnect: после успешного nango.auth на клиенте фиксируем connection.
-// connectionId выводим из session user.id (клиентский не принимаем) → нельзя
-// записать connection на чужого юзера. Upsert по (userId, provider) —
+// Connect + reconnect: после успешного nango.auth клиент передаёт РЕАЛЬНЫЙ
+// connectionId, который Nango присвоил (session-token флоу запрещает клиенту
+// задавать его сам). Т.к. id приходит от клиента, ОБЯЗАН ownership-verify на
+// сервере: end_user connection'а должен совпасть с session userId — иначе клиент
+// подсунул бы чужой id и читал чужие данные. Upsert по (userId, provider) —
 // повторный connect обновляет строку (в т.ч. status→active при reconnect), не дублит.
 export async function connectProvider(
   rawProvider: unknown,
+  rawConnectionId: unknown,
 ): Promise<ActionResult> {
   const guard = await requireSession(rawProvider);
   if (!guard.ok) return guard;
   const { userId, provider } = guard;
 
-  const nangoConnectionId = deriveConnectionId(userId, provider);
+  if (typeof rawConnectionId !== "string" || rawConnectionId.length === 0) {
+    return { ok: false, error: "Missing connection id." };
+  }
+  const nangoConnectionId = rawConnectionId;
+
+  // Ownership-verify (fail-closed): id недоверенный, поэтому спрашиваем Nango,
+  // кому принадлежит connection. Ошибка запроса или несовпадение владельца →
+  // отказ БЕЗ единой записи в БД. Проверку не логируем детально.
+  let ownerId: string | null;
+  try {
+    ownerId = await getNangoConnectionOwner(provider, nangoConnectionId);
+  } catch {
+    return { ok: false, error: "Could not verify the connection. Try again." };
+  }
+  if (ownerId !== userId) {
+    return { ok: false, error: "This connection could not be verified." };
+  }
 
   // Уже активная connection → это избыточный повтор connect: не гоняем 90-дневный
   // бэкфилл заново (лишний удар по rate-limit провайдера). Бэкфилл нужен только на
@@ -116,14 +138,16 @@ export async function disconnectProvider(
     .where(
       and(eq(connections.userId, userId), eq(connections.provider, provider)),
     )
-    .returning({ id: connections.id });
+    .returning({ nangoConnectionId: connections.nangoConnectionId });
 
   if (updated.length === 0) {
     return { ok: false, error: "No active connection to disconnect." };
   }
 
   try {
-    await deleteNangoConnection(provider, deriveConnectionId(userId, provider));
+    // Отзываем на стороне Nango по СОХРАНЁННОМУ id (реальный, присвоенный Nango),
+    // не по вычислению — deterministic-схемы больше нет.
+    await deleteNangoConnection(provider, updated[0].nangoConnectionId);
   } catch {
     // Nango уже мог удалить/не иметь connection — статус в нашей БД (источник
     // правды для UI) уже 'disconnected', этого достаточно. Токены не логируем.

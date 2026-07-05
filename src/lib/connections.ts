@@ -10,7 +10,6 @@ export type ConnectionView = {
   provider: Provider;
   label: string;
   blurb: string;
-  connectionId: string;
   status: ConnectionStatus;
   lastSyncedAt: Date | null;
 };

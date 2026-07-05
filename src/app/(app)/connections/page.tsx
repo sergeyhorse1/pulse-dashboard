@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { connections as connectionsTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { deriveConnectionId } from "@/lib/connection-id";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { toConnectionStatus, type ConnectionView } from "@/lib/connections";
@@ -35,7 +34,6 @@ export default async function ConnectionsPage() {
       provider,
       label: PROVIDER_META[provider].label,
       blurb: PROVIDER_META[provider].blurb,
-      connectionId: deriveConnectionId(userId, provider),
       status: toConnectionStatus(row?.status),
       lastSyncedAt: row?.lastSyncedAt ?? null,
     };

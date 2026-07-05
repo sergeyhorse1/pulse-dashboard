@@ -17,9 +17,16 @@ vi.mock("drizzle-orm", async (orig) => {
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+// Nango-границы моканы. getNangoConnectionOwner — источник ownership-verify:
+// server спрашивает Nango, кому принадлежит клиентский connectionId.
 const deleteNangoConnection = vi.fn();
+const getNangoConnectionOwner = vi.fn();
+const createNangoSession = vi.fn();
 vi.mock("@/lib/nango", () => ({
   deleteNangoConnection: (...args: unknown[]) => deleteNangoConnection(...args),
+  getNangoConnectionOwner: (...args: unknown[]) =>
+    getNangoConnectionOwner(...args),
+  createNangoSession: (...args: unknown[]) => createNangoSession(...args),
 }));
 
 const authMock = vi.fn();
@@ -108,7 +115,9 @@ function createFakeDb() {
         returning() {
           const hit = state.rows.filter((r) => matches(cond, r));
           hit.forEach((r) => Object.assign(r, patch));
-          return Promise.resolve(hit.map((r) => ({ id: r.id })));
+          return Promise.resolve(
+            hit.map((r) => ({ nangoConnectionId: r.nangoConnectionId })),
+          );
         },
       };
       return builder;
@@ -123,10 +132,20 @@ vi.mock("@/lib/db", () => ({
 let fakeDb: ReturnType<typeof createFakeDb>;
 
 // Импорт экшнов ПОСЛЕ моков.
-import { connectProvider, disconnectProvider } from "@/lib/actions/connections";
+import {
+  connectProvider,
+  disconnectProvider,
+  startConnectSession,
+} from "@/lib/actions/connections";
+
+// Реальный connectionId, который Nango присвоил бы и вернул клиенту.
+const CONN = "nango-conn-abc123";
 
 function signedIn(userId: string) {
   authMock.mockResolvedValue({ user: { id: userId } });
+  // По умолчанию Nango подтверждает: connection принадлежит этому же юзеру
+  // (легитимный connect проходит ownership-verify).
+  getNangoConnectionOwner.mockResolvedValue(userId);
 }
 
 beforeEach(() => {
@@ -135,23 +154,147 @@ beforeEach(() => {
   authMock.mockReset();
   deleteNangoConnection.mockReset();
   deleteNangoConnection.mockResolvedValue(undefined);
+  getNangoConnectionOwner.mockReset();
+  createNangoSession.mockReset();
   sendEvent.mockReset();
   sendEvent.mockResolvedValue(undefined);
+});
+
+describe("startConnectSession — auth-гейт", () => {
+  it("без сессии → отказ, session token не минтим", async () => {
+    authMock.mockResolvedValue(null);
+    const res = await startConnectSession();
+    expect(res.ok).toBe(false);
+    expect(createNangoSession).not.toHaveBeenCalled();
+  });
+
+  it("в сессии → возвращает token, скоуп по session user.id", async () => {
+    signedIn("user-a");
+    createNangoSession.mockResolvedValue("sess-token-xyz");
+    const res = await startConnectSession();
+    expect(res).toEqual({ ok: true, token: "sess-token-xyz" });
+    expect(createNangoSession).toHaveBeenCalledWith("user-a");
+  });
 });
 
 describe("connectProvider — auth-гейт", () => {
   it("без сессии → отказ и НИ одной записи в БД", async () => {
     authMock.mockResolvedValue(null);
-    const res = await connectProvider("github");
+    const res = await connectProvider("github", CONN);
     expect(res).toEqual({ ok: false, error: expect.any(String) });
     expect(state.rows).toHaveLength(0);
+    expect(getNangoConnectionOwner).not.toHaveBeenCalled();
   });
 
   it("невалидный provider → отказ, без записи", async () => {
     signedIn("user-a");
-    const res = await connectProvider("__evil__");
+    const res = await connectProvider("__evil__", CONN);
     expect(res.ok).toBe(false);
     expect(state.rows).toHaveLength(0);
+  });
+
+  it("пустой connectionId → отказ до обращения к Nango", async () => {
+    signedIn("user-a");
+    const res = await connectProvider("github", "");
+    expect(res.ok).toBe(false);
+    expect(getNangoConnectionOwner).not.toHaveBeenCalled();
+    expect(state.rows).toHaveLength(0);
+  });
+});
+
+describe("connectProvider — ownership-verify (id приходит от клиента)", () => {
+  it("connectionId принадлежит ДРУГОМУ end_user → REJECT, 0 записей", async () => {
+    signedIn("user-a");
+    // Nango отвечает: этот connection принадлежит user-b (владелец НЕ подстроен
+    // под текущего юзера). Без сверки end_user.id===userId клиент подсунул бы
+    // чужой id и читал чужие данные.
+    getNangoConnectionOwner.mockResolvedValue("user-b");
+
+    const res = await connectProvider("github", "conn-of-user-b");
+
+    expect(res.ok).toBe(false);
+    expect(state.rows).toHaveLength(0);
+  });
+
+  it("свой end_user → accept, пишет строку с РЕАЛЬНЫМ connectionId", async () => {
+    signedIn("user-a"); // default owner = user-a
+    const res = await connectProvider("github", CONN);
+    expect(res).toEqual({ ok: true });
+    const rows = state.rows.filter((r) => r.userId === "user-a");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].nangoConnectionId).toBe(CONN);
+    expect(rows[0].status).toBe("active");
+    // Владельца спросили именно по провайдеру и клиентскому id.
+    expect(getNangoConnectionOwner).toHaveBeenCalledWith("github", CONN);
+  });
+
+  it("ошибка verify (Nango недоступен) → REJECT, 0 записей", async () => {
+    signedIn("user-a");
+    getNangoConnectionOwner.mockRejectedValue(new Error("nango down"));
+    const res = await connectProvider("github", CONN);
+    expect(res.ok).toBe(false);
+    expect(state.rows).toHaveLength(0);
+  });
+});
+
+describe("connectProvider — идемпотентность (upsert по userId+provider)", () => {
+  it("повторный connect того же провайдера → одна строка, не дубль", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    await connectProvider("github", CONN);
+    const rows = state.rows.filter(
+      (r) => r.userId === "user-a" && r.provider === "github",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("active");
+    expect(rows[0].nangoConnectionId).toBe(CONN);
+  });
+
+  it("reconnect после disconnect → та же строка снова active", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    await disconnectProvider("github");
+    await connectProvider("github", CONN);
+    const rows = state.rows.filter((r) => r.provider === "github");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("active");
+  });
+});
+
+describe("connectProvider — бэкфилл-событие только когда нужно", () => {
+  it("первое подключение → эмитит connection.created", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    expect(sendEvent).toHaveBeenCalledTimes(1);
+    expect(sendEvent).toHaveBeenCalledWith({
+      name: "pulse/connection.created",
+      data: { userId: "user-a", provider: "github" },
+    });
+  });
+
+  it("повторный connect уже активной → НЕ эмитит (без лишнего 90-дн бэкфилла)", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    sendEvent.mockClear();
+    await connectProvider("github", CONN);
+    expect(sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("реконнект из disconnected → снова эмитит бэкфилл", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    await disconnectProvider("github");
+    sendEvent.mockClear();
+    await connectProvider("github", CONN);
+    expect(sendEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("сбой шины событий не валит connect (строка уже записана)", async () => {
+    signedIn("user-a");
+    sendEvent.mockRejectedValueOnce(new Error("inngest down"));
+    const res = await connectProvider("stripe", CONN);
+    expect(res).toEqual({ ok: true });
+    expect(state.rows).toHaveLength(1);
   });
 });
 
@@ -164,67 +307,6 @@ describe("disconnectProvider — auth-гейт", () => {
   });
 });
 
-describe("connectProvider — идемпотентность (upsert по userId+provider)", () => {
-  it("повторный connect того же провайдера → одна строка, не дубль", async () => {
-    signedIn("user-a");
-    await connectProvider("github");
-    await connectProvider("github");
-    const rows = state.rows.filter(
-      (r) => r.userId === "user-a" && r.provider === "github",
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].status).toBe("active");
-    expect(rows[0].nangoConnectionId).toBe("user-a:github");
-  });
-
-  it("reconnect после disconnect → та же строка снова active", async () => {
-    signedIn("user-a");
-    await connectProvider("github");
-    await disconnectProvider("github");
-    await connectProvider("github");
-    const rows = state.rows.filter((r) => r.provider === "github");
-    expect(rows).toHaveLength(1);
-    expect(rows[0].status).toBe("active");
-  });
-});
-
-describe("connectProvider — бэкфилл-событие только когда нужно", () => {
-  it("первое подключение → эмитит connection.created", async () => {
-    signedIn("user-a");
-    await connectProvider("github");
-    expect(sendEvent).toHaveBeenCalledTimes(1);
-    expect(sendEvent).toHaveBeenCalledWith({
-      name: "pulse/connection.created",
-      data: { userId: "user-a", provider: "github" },
-    });
-  });
-
-  it("повторный connect уже активной → НЕ эмитит (без лишнего 90-дн бэкфилла)", async () => {
-    signedIn("user-a");
-    await connectProvider("github");
-    sendEvent.mockClear();
-    await connectProvider("github");
-    expect(sendEvent).not.toHaveBeenCalled();
-  });
-
-  it("реконнект из disconnected → снова эмитит бэкфилл", async () => {
-    signedIn("user-a");
-    await connectProvider("github");
-    await disconnectProvider("github");
-    sendEvent.mockClear();
-    await connectProvider("github");
-    expect(sendEvent).toHaveBeenCalledTimes(1);
-  });
-
-  it("сбой шины событий не валит connect (строка уже записана)", async () => {
-    signedIn("user-a");
-    sendEvent.mockRejectedValueOnce(new Error("inngest down"));
-    const res = await connectProvider("stripe");
-    expect(res).toEqual({ ok: true });
-    expect(state.rows).toHaveLength(1);
-  });
-});
-
 describe("disconnectProvider — ownership-скоуп по userId", () => {
   it("юзер A не может disconnect connection юзера B", async () => {
     // Строка принадлежит user-b; user-a своей github-connection не имеет.
@@ -232,7 +314,7 @@ describe("disconnectProvider — ownership-скоуп по userId", () => {
       id: "row-b",
       userId: "user-b",
       provider: "github",
-      nangoConnectionId: "user-b:github",
+      nangoConnectionId: "conn-of-user-b",
       status: "active",
     });
 
@@ -243,14 +325,17 @@ describe("disconnectProvider — ownership-скоуп по userId", () => {
     expect(res.ok).toBe(false);
     const bRow = state.rows.find((r) => r.userId === "user-b");
     expect(bRow?.status).toBe("active");
+    expect(deleteNangoConnection).not.toHaveBeenCalled();
   });
 
-  it("свою connection disconnect ставит 'disconnected'", async () => {
+  it("свою connection disconnect ставит 'disconnected' и отзывает по СОХРАНЁННОМУ id", async () => {
     signedIn("user-a");
-    await connectProvider("stripe");
+    await connectProvider("stripe", CONN);
     const res = await disconnectProvider("stripe");
     expect(res.ok).toBe(true);
     const row = state.rows.find((r) => r.userId === "user-a");
     expect(row?.status).toBe("disconnected");
+    // Отзыв на стороне Nango по реальному id из БД, не по вычислению.
+    expect(deleteNangoConnection).toHaveBeenCalledWith("stripe", CONN);
   });
 });

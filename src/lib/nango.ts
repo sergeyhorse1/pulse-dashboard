@@ -60,6 +60,23 @@ export async function createNangoSession(userId: string): Promise<string> {
   return res.data.token;
 }
 
+// Ownership-verify для connect. В session-token флоу Nango присваивает
+// connectionId сам и возвращает его КЛИЕНТУ, поэтому в server action id приходит
+// от недоверенной стороны. Перед записью сверяем, что connection принадлежит
+// текущему юзеру: end_user.id мы задали = userId при минте session, он обязан
+// вернуться тем же. Ответ getConnection несёт и credentials — их НЕ читаем и НЕ
+// логируем, берём только end_user.id (raw-токены Nango не покидают).
+export async function getNangoConnectionOwner(
+  provider: Provider,
+  connectionId: string,
+): Promise<string | null> {
+  const conn = await nango.getConnection(
+    providerConfigKey(provider),
+    connectionId,
+  );
+  return conn.end_user?.id ?? null;
+}
+
 // Удаление connection на стороне Nango (best-effort при disconnect).
 export async function deleteNangoConnection(
   provider: Provider,
