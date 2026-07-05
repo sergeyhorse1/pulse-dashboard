@@ -26,6 +26,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-emphasis: var(--destructive-emphasis);
   --color-success: var(--success);
+  --color-success-emphasis: var(--success-emphasis);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -69,14 +70,20 @@
      затемнён до AA (контраст верифицирован вычислением — axe даёт incomplete на oklch). */
   --destructive-emphasis: oklch(0.5 0.245 27.325);
   --success: oklch(0.596 0.134 154);
+  /* success как ЦВЕТ ТЕКСТА (delta ↑) на card в light = 3.77 < 4.5 → затемняем.
+     Контраст верифицирован вычислением (axe даёт incomplete на oklch): 5.03 на card. */
+  --success-emphasis: oklch(0.52 0.15 154);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Категориальная палитра графиков (validated: CVD ΔE 24.2, colorblind-safe).
+     Дефолтный base-nova grayscale был невидим на белой карточке (chart-1≈white).
+     Идентичность несёт и легенда/подпись — не только цвет. */
+  --chart-1: #2a78d6;
+  --chart-2: #1baf7a;
+  --chart-3: #eda100;
+  --chart-4: #008300;
+  --chart-5: #4a3aa7;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -107,14 +114,17 @@
   /* dark: base destructive уже проходит AA на тёмном фоне (6.39) → emphasis совпадает. */
   --destructive-emphasis: oklch(0.704 0.191 22.216);
   --success: oklch(0.696 0.148 156);
+  /* dark: base success как текст на card уже 7.04 ≥ 4.5 → emphasis совпадает. */
+  --success-emphasis: oklch(0.696 0.148 156);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Те же 5 оттенков, шагнутые под тёмную поверхность (validated dark, ≥3:1). */
+  --chart-1: #3987e5;
+  --chart-2: #199e70;
+  --chart-3: #c98500;
+  --chart-4: #008300;
+  --chart-5: #9085e9;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);

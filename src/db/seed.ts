@@ -251,16 +251,10 @@ async function main() {
   console.log("Creating connections...");
   const connectionRows = generateConnections(userId);
   for (const conn of connectionRows) {
-    await db
-      .insert(schema.connections)
-      .values(conn)
-      .onConflictDoUpdate({
-        target: schema.connections.nangoConnectionId,
-        set: {
-          status: conn.status,
-          lastSyncedAt: conn.lastSyncedAt,
-        },
-      });
+    // Демо-строка не должна затирать реальную connection того же (user, provider),
+    // заведённую живым Connect-флоу — при любом конфликте (nangoConnectionId ИЛИ
+    // uq_connection_user_provider) просто пропускаем.
+    await db.insert(schema.connections).values(conn).onConflictDoNothing();
   }
   console.log(`  ${connectionRows.length} connections created`);
 
