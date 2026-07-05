@@ -53,8 +53,8 @@ async function requireSession(
   return { ok: true, userId, provider: rawProvider };
 }
 
-// Connect + reconnect: после успешного nango.auth клиент передаёт РЕАЛЬНЫЙ
-// connectionId, который Nango присвоил (session-token флоу запрещает клиенту
+// Connect + reconnect: после события connect из Connect UI клиент передаёт
+// РЕАЛЬНЫЙ connectionId, который Nango присвоил (session-token флоу запрещает клиенту
 // задавать его сам). Т.к. id приходит от клиента, ОБЯЗАН ownership-verify на
 // сервере: end_user connection'а должен совпасть с session userId — иначе клиент
 // подсунул бы чужой id и читал чужие данные. Upsert по (userId, provider) —

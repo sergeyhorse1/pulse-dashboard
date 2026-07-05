@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Nango, { AuthError } from "@nangohq/frontend";
+import Nango, {
+  type ConnectUI,
+  type ConnectUIEvent,
+} from "@nangohq/frontend";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -24,42 +27,64 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
   const [error, setError] = React.useState<string | null>(null);
 
   const runConnect = React.useCallback(
-    async (view: ConnectionView) => {
+    (view: ConnectionView) => {
       setError(null);
       setBusy(view.provider);
-      try {
-        // Session token минтит сервер (scope — session user); public key в этом
-        // окружении Nango недоступен. Инстанс SDK на попытку — токен короткоживущий.
+
+      // Connect UI — модалка-iframe, НЕ window.open. Открываем её СИНХРОННО в
+      // обработчике клика (без await до открытия), иначе user-жест «протухает»
+      // за время минта токена и попап-блокер режет окно на первом клике.
+      const nango = new Nango();
+      let ui: ConnectUI;
+
+      const onEvent = (event: ConnectUIEvent) => {
+        if (event.type === "connect") {
+          // Nango присвоил реальный connectionId (session-token флоу) — сервер
+          // сверит владельца перед записью.
+          const { connectionId } = event.payload;
+          void (async () => {
+            try {
+              const res = await connectProvider(view.provider, connectionId);
+              if (!res.ok) {
+                setError(res.error);
+              } else {
+                router.refresh();
+              }
+            } catch {
+              setError("Something went wrong connecting. Try again.");
+            } finally {
+              ui.close();
+              setBusy(null);
+            }
+          })();
+        } else if (event.type === "close") {
+          setBusy(null);
+        } else if (event.type === "error") {
+          setError("Authorization was cancelled or failed. Try again.");
+          setBusy(null);
+        }
+      };
+
+      ui = nango.openConnectUI({
+        // connectUrl = NEXT_PUBLIC_NANGO_CONNECT_URL = API-хост Nango → apiURL.
+        // UI-iframe грузится с baseURL по умолчанию (connect.nango.dev).
+        apiURL: connectUrl,
+        detectClosedAuthWindow: true,
+        onEvent,
+      });
+
+      // Токен минтим ПОСЛЕ открытия UI и скармливаем уже открытой модалке —
+      // так между кликом и window.open нет await.
+      void (async () => {
         const sess = await startConnectSession();
         if (!sess.ok) {
           setError(sess.error);
+          ui.close();
+          setBusy(null);
           return;
         }
-        const nango = new Nango({
-          connectSessionToken: sess.token,
-          host: connectUrl,
-        });
-        // OAuth-попап Nango. connectionId задаёт САМ Nango (session-token флоу
-        // запрещает клиентский id) и возвращает его в result. Передаём реальный id
-        // в server action — тот сверит владельца перед записью.
-        const result = await nango.auth(view.provider, {
-          detectClosedAuthWindow: true,
-        });
-        const res = await connectProvider(view.provider, result.connectionId);
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        router.refresh();
-      } catch (err) {
-        setError(
-          err instanceof AuthError
-            ? "Authorization was cancelled or failed. Try again."
-            : "Something went wrong connecting. Try again.",
-        );
-      } finally {
-        setBusy(null);
-      }
+        ui.setSessionToken(sess.token);
+      })();
     },
     [connectUrl, router],
   );
