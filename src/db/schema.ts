@@ -130,7 +130,14 @@ export const metricSnapshots = pgTable(
   },
   (t) => [
     unique("uq_snapshot").on(t.userId, t.provider, t.metric, t.date),
+    // Дашборд-агрегации: фильтр userId+provider+metric, range по date.
     index("idx_snapshot_lookup").on(t.userId, t.provider, t.metric, t.date),
+    // MetricsTable сортирует по date/value в рамках одного userId. Композит
+    // выше не помогает упорядочить по date/value (provider/metric идут раньше в
+    // ключе) → был seq-scan. Отдельные (userId,date)/(userId,value) дают
+    // index-scan под LIMIT-страницу.
+    index("idx_snapshot_user_date").on(t.userId, t.date),
+    index("idx_snapshot_user_value").on(t.userId, t.value),
   ],
 );
 

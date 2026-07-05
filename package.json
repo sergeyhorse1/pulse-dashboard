@@ -24,6 +24,8 @@
     "@nangohq/frontend": "0.70.9",
     "@nangohq/node": "0.70.9",
     "@neondatabase/serverless": "1.1.0",
+    "@tanstack/react-query": "5.101.2",
+    "@tanstack/react-table": "8.21.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.1.1",
