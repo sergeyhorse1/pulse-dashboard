@@ -22,8 +22,9 @@ const RECENT_MAX = 3;
 
 type CommandMenuContextValue = { setOpen: (open: boolean) => void };
 
-const CommandMenuContext =
-  React.createContext<CommandMenuContextValue | null>(null);
+const CommandMenuContext = React.createContext<CommandMenuContextValue | null>(
+  null,
+);
 
 export function useCommandMenu(): CommandMenuContextValue {
   const ctx = React.useContext(CommandMenuContext);
@@ -56,7 +57,7 @@ export function CommandMenu({ children }: { children: React.ReactNode }) {
   const [search, setSearch] = React.useState("");
   const [recent, setRecent] = React.useState<string[]>([]);
 
-  // P3(2): always-mounted overlay — транзиентный стейт (поиск) сбрасываем ровно на
+  // always-mounted overlay — транзиентный стейт (поиск) сбрасываем ровно на
   // переходе open→close, recent перечитываем на close→open. Через onOpenChange, а не
   // useEffect — иначе reopen показывает несвежий ввод и eslint ловит setState-in-effect.
   const handleOpenChange = React.useCallback((next: boolean) => {
@@ -136,7 +137,7 @@ export function CommandMenu({ children }: { children: React.ReactNode }) {
                 <CommandGroup heading="Recent">
                   {recentItems.map((item) => (
                     <CommandItem
-                      // P3(4): неймспейсим value, иначе recent-дубль делит value
+                      // неймспейсим value, иначе recent-дубль делит value
                       // с основным пунктом → двойная aria-selected подсветка.
                       key={`recent:${item.href}`}
                       value={`recent:${item.href}`}

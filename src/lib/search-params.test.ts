@@ -33,7 +33,7 @@ describe("parseDashboardParams — чистый ввод", () => {
   });
 });
 
-describe("parseDashboardParams — ВРАЖДЕБНЫЙ ввод (N3)", () => {
+describe("parseDashboardParams — ВРАЖДЕБНЫЙ ввод", () => {
   it("битые значения по всем ключам → безопасный дефолт, не краш", () => {
     const parsed = parseDashboardParams({
       from: "garbage",

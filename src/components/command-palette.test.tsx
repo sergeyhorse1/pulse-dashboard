@@ -29,7 +29,7 @@ vi.mock("next-themes", () => ({
 
 import { CommandMenu } from "@/components/command-palette";
 
-// P3(1): cmdk дёргает ResizeObserver + scrollIntoView, обоих нет в jsdom →
+// cmdk дёргает ResizeObserver + scrollIntoView, обоих нет в jsdom →
 // без стабов «Unable to find role=dialog». matchMedia — для Base UI Dialog.
 beforeAll(() => {
   vi.stubGlobal(
@@ -66,7 +66,7 @@ afterEach(() => {
 });
 
 function pressCmdK() {
-  // Хоткей через dispatchEvent обёрнут в act() (P3(1)).
+  // Хоткей через dispatchEvent обёрнут в act().
   act(() => {
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }),
@@ -97,7 +97,7 @@ describe("CommandMenu — ⌘K и навигация", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  // P3(2): always-mounted overlay — поиск сбрасывается на close, reopen свежий.
+  // always-mounted overlay — поиск сбрасывается на close, reopen свежий.
   it("сбрасывает поиск при закрытии (reset-on-close)", async () => {
     render(<CommandMenu>content</CommandMenu>);
     pressCmdK();
@@ -120,7 +120,7 @@ describe("CommandMenu — ⌘K и навигация", () => {
     expect(reopened.value).toBe("");
   });
 
-  // P3(4): recent-дубль неймспейсит value; onSelect репортит ОРИГИНАЛ href.
+  // recent-дубль неймспейсит value; onSelect репортит ОРИГИНАЛ href.
   it("recent-пункт неймспейсит value, но роутит на оригинальный href", async () => {
     window.localStorage.setItem(
       "pulse:recent-nav",
