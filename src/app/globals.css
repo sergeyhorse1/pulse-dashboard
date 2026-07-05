@@ -24,6 +24,8 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-emphasis: var(--destructive-emphasis);
+  --color-success: var(--success);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -63,6 +65,10 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* текст-акцент для функциональных сообщений: base destructive на белом = 4.27 < 4.5,
+     затемнён до AA (контраст верифицирован вычислением — axe даёт incomplete на oklch). */
+  --destructive-emphasis: oklch(0.5 0.245 27.325);
+  --success: oklch(0.596 0.134 154);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -98,6 +104,9 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  /* dark: base destructive уже проходит AA на тёмном фоне (6.39) → emphasis совпадает. */
+  --destructive-emphasis: oklch(0.704 0.191 22.216);
+  --success: oklch(0.696 0.148 156);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);

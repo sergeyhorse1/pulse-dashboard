@@ -94,17 +94,23 @@ export const verificationTokens = pgTable(
 
 // ─── Connections ─────────────────────────────────────────────────────
 
-export const connections = pgTable("connections", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  provider: providerEnum("provider").notNull(),
-  nangoConnectionId: text("nango_connection_id").unique().notNull(),
-  status: connectionStatusEnum("status").notNull().default("active"),
-  lastSyncedAt: timestamp("last_synced_at", { mode: "date" }),
-  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
-});
+export const connections = pgTable(
+  "connections",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: providerEnum("provider").notNull(),
+    nangoConnectionId: text("nango_connection_id").unique().notNull(),
+    status: connectionStatusEnum("status").notNull().default("active"),
+    lastSyncedAt: timestamp("last_synced_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  // Идемпотентность connect: одна строка на (пользователь, провайдер) —
+  // повторный connect делает upsert по этому ключу, не плодит дубль.
+  (t) => [unique("uq_connection_user_provider").on(t.userId, t.provider)],
+);
 
 // ─── Metric Snapshots ────────────────────────────────────────────────
 

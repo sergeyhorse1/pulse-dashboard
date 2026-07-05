@@ -36,7 +36,7 @@ export function LoginForm({ showDemo }: { showDemo: boolean }) {
           className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
         />
         {state.error ? (
-          <p className="text-destructive text-sm" role="alert">
+          <p className="text-destructive-emphasis text-sm" role="alert">
             {state.error}
           </p>
         ) : null}
