@@ -45,12 +45,14 @@ function KpiCard({ kpi }: { kpi: Kpi }) {
   return (
     <Card>
       <CardHeader>
-        <CardDescription>{METRIC_LABEL[kpi.metric]}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums">
+        <CardDescription className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {METRIC_LABEL[kpi.metric]}
+        </CardDescription>
+        <CardTitle className="text-3xl font-semibold tracking-tight tabular-nums md:text-4xl">
           {formatKpiValue(kpi)}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex items-center gap-1.5 text-xs">
+      <CardContent className="flex items-center gap-1.5 text-sm">
         <span
           className={cn(
             "inline-flex items-center gap-0.5 font-medium tabular-nums",

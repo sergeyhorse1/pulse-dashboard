@@ -48,10 +48,16 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Единые кривые движения: ease-out для входящих переходов (кнопки/чарты),
+     drawer-кривая (iOS-подобная) для въезда шторки. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
-  --background: oklch(1 0 0);
+  /* Фон чуть темнее белых карточек — карточки всплывают глубиной, не только
+     кольцом. Все on-surface пары пере-верифицированы вычислением (обе темы, ≥4.5). */
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);

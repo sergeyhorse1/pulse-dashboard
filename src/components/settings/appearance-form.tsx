@@ -4,6 +4,7 @@ import * as React from "react";
 import { useTheme } from "next-themes";
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -26,18 +27,17 @@ export function AppearanceForm({ activeAccent }: Props) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
-  const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
 
   const selectAccent = (accent: Accent) => {
     if (accent === activeAccent) return;
-    setError(null);
     startTransition(async () => {
       const res = await updateAccent(accent);
       if (!res.ok) {
-        setError(res.error);
+        toast.error(res.error);
         return;
       }
+      toast.success(`Accent set to ${ACCENT_META[accent].label}`);
       router.refresh();
     });
   };
@@ -105,15 +105,6 @@ export function AppearanceForm({ activeAccent }: Props) {
           })}
         </div>
       </div>
-
-      {error ? (
-        <p
-          role="alert"
-          className="text-destructive-emphasis border-destructive/30 bg-destructive/5 rounded-lg border px-3 py-2 text-sm"
-        >
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

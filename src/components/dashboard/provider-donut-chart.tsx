@@ -50,6 +50,8 @@ export default function ProviderDonutChart({
           strokeWidth={2}
           stroke="var(--card)"
           isAnimationActive={!reduced}
+          animationDuration={reduced ? 0 : 450}
+          animationEasing="ease-out"
         >
           {slices.map((slice) => (
             <Cell key={slice.provider} fill={slice.fill} />

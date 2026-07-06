@@ -41,7 +41,9 @@ export function AppTopbar({ userMenu }: { userMenu: React.ReactNode }) {
           onClick={() => setOpen(true)}
         >
           <SearchIcon />
-          <span className="hidden sm:inline">Search…</span>
+          {/* sr-only на mobile: кнопка-иконка сохраняет доступное имя (button-name),
+              на sm+ метка становится видимой. */}
+          <span className="sr-only sm:not-sr-only">Search…</span>
           <kbd className="bg-card text-muted-foreground pointer-events-none hidden h-4 items-center gap-0.5 rounded border px-1 font-sans text-[10px] font-medium select-none sm:inline-flex">
             <span className="text-xs">⌘</span>K
           </kbd>

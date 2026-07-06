@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ChartAreaIcon, ChartPieIcon } from "lucide-react";
 
 import {
   Card,
@@ -9,7 +10,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDeferredMount } from "@/hooks/use-deferred-mount";
 import type { ProviderSlice, RevenuePoint } from "@/lib/dashboard/charts";
 
 // Recharts тяжёл (Lighthouse-бюджет): грузим чарты ленивым чанком, БЕЗ SSR,
@@ -27,11 +30,22 @@ const ProviderDonutChart = dynamic(() => import("./provider-donut-chart"), {
   loading: () => chartFallback,
 });
 
-function EmptyChart({ message }: { message: string }) {
+function EmptyChart({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  description: string;
+}) {
   return (
-    <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
-      {message}
-    </div>
+    <EmptyState
+      icon={icon}
+      title={title}
+      description={description}
+      className="h-64 py-0"
+    />
   );
 }
 
@@ -44,6 +58,8 @@ export function DashboardCharts({
 }) {
   const hasRevenue = revenueSeries.series.some((p) => p.revenue > 0);
   const hasBreakdown = providerBreakdown.slices.length > 0;
+  // recharts монтируется после первого paint (idle) — вне критпути LCP.
+  const chartsReady = useDeferredMount();
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -55,13 +71,19 @@ export function DashboardCharts({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {hasRevenue ? (
+          {!chartsReady ? (
+            <Skeleton className="h-64 w-full" />
+          ) : hasRevenue ? (
             <RevenueAreaChart
               series={revenueSeries.series}
               currency={revenueSeries.currency}
             />
           ) : (
-            <EmptyChart message="No revenue in this period" />
+            <EmptyChart
+              icon={ChartAreaIcon}
+              title="No revenue in this period"
+              description="Once a sync lands revenue for these days, the trend shows up here."
+            />
           )}
         </CardContent>
       </Card>
@@ -72,10 +94,16 @@ export function DashboardCharts({
           <CardDescription>Share of revenue per source</CardDescription>
         </CardHeader>
         <CardContent>
-          {hasBreakdown ? (
+          {!chartsReady ? (
+            <Skeleton className="h-64 w-full" />
+          ) : hasBreakdown ? (
             <ProviderDonutChart slices={providerBreakdown.slices} />
           ) : (
-            <EmptyChart message="No revenue to break down" />
+            <EmptyChart
+              icon={ChartPieIcon}
+              title="No revenue to break down"
+              description="Provider split appears when revenue lands for the period."
+            />
           )}
         </CardContent>
       </Card>

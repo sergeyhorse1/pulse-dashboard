@@ -4,6 +4,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +19,6 @@ type Props = {
 
 export function ProfileForm({ defaultName, email }: Props) {
   const router = useRouter();
-  const [serverError, setServerError] = React.useState<string | null>(null);
-  const [saved, setSaved] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
 
   const form = useForm<ProfileInput>({
@@ -28,17 +27,15 @@ export function ProfileForm({ defaultName, email }: Props) {
   });
 
   const onSubmit = form.handleSubmit((values) => {
-    setServerError(null);
-    setSaved(false);
     startTransition(async () => {
       const res = await updateProfile(values);
       if (!res.ok) {
-        setServerError(res.error);
+        toast.error(res.error);
         return;
       }
       // Сброс dirty к сохранённому значению — форма перестаёт считаться изменённой.
       form.reset(values);
-      setSaved(true);
+      toast.success("Profile saved");
       router.refresh();
     });
   });
@@ -54,9 +51,7 @@ export function ProfileForm({ defaultName, email }: Props) {
           autoComplete="name"
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? "profile-name-error" : undefined}
-          {...form.register("name", {
-            onChange: () => setSaved(false),
-          })}
+          {...form.register("name")}
         />
         {nameError ? (
           <p
@@ -77,24 +72,10 @@ export function ProfileForm({ defaultName, email }: Props) {
         </p>
       </div>
 
-      {serverError ? (
-        <p
-          role="alert"
-          className="text-destructive-emphasis border-destructive/30 bg-destructive/5 rounded-lg border px-3 py-2 text-sm"
-        >
-          {serverError}
-        </p>
-      ) : null}
-
       <div className="flex items-center gap-3">
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? "Saving…" : "Save changes"}
         </Button>
-        {saved ? (
-          <span role="status" className="text-success-emphasis text-sm">
-            Saved
-          </span>
-        ) : null}
       </div>
     </form>
   );

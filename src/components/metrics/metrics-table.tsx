@@ -11,6 +11,8 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronsUpDownIcon,
+  InboxIcon,
+  SearchXIcon,
 } from "lucide-react";
 
 import {
@@ -21,6 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import type { MetricRow, MetricsResult } from "@/lib/actions/metrics";
 import {
@@ -82,6 +86,12 @@ export function MetricsTable({ data }: { data: MetricsResult }) {
 
   const visibleColumnCount = table.getVisibleLeafColumns().length;
   const busy = url.isPending;
+  const hasFilters =
+    params.providers.length > 0 ||
+    params.metrics.length > 0 ||
+    params.search.length > 0 ||
+    Boolean(params.from) ||
+    Boolean(params.to);
 
   return (
     <div className="space-y-4">
@@ -150,12 +160,33 @@ export function MetricsTable({ data }: { data: MetricsResult }) {
             aria-busy={busy}
           >
             {rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={visibleColumnCount}
-                  className="text-muted-foreground h-24 text-center"
-                >
-                  No metrics match these filters.
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={visibleColumnCount} className="h-64 p-0">
+                  {hasFilters ? (
+                    <EmptyState
+                      icon={SearchXIcon}
+                      title="No metrics match these filters"
+                      description="Try clearing the filters or widening the date range."
+                    >
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={url.clearFilters}
+                      >
+                        Clear filters
+                      </Button>
+                    </EmptyState>
+                  ) : (
+                    <EmptyState
+                      icon={InboxIcon}
+                      title="No metrics yet"
+                      description="Connect a provider and Pulse will start recording daily snapshots here."
+                      action={{
+                        label: "Connect a provider",
+                        href: "/connections",
+                      }}
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             ) : (

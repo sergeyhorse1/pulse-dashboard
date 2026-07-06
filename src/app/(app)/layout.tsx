@@ -8,6 +8,7 @@ import { CommandMenu } from "@/components/command-palette";
 import { UserMenu } from "@/components/user-menu";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ToasterMount } from "@/components/ui/toaster-mount";
 
 // Defense-in-depth: middleware гейтит (app)/*, но server actions/handlers оно НЕ покрывает.
 // Каждый защищённый слой сам зовёт auth() — эталонный порядок, переиспользуется дальше.
@@ -44,6 +45,7 @@ export default async function AppLayout({
             <div className="flex-1">{children}</div>
           </SidebarInset>
         </SidebarProvider>
+        <ToasterMount />
       </CommandMenu>
     </TooltipProvider>
   );

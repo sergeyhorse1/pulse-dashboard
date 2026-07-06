@@ -8,6 +8,7 @@ import Nango, {
 import { formatDistanceToNow } from "date-fns";
 import { RefreshCwIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ConnectionStatusBadge } from "@/components/connections/connection-status-badge";
@@ -33,12 +34,9 @@ type Props = {
 export function ProviderConnections({ connectUrl, connections }: Props) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [queued, setQueued] = React.useState<string | null>(null);
 
   const runConnect = React.useCallback(
     (view: ConnectionView) => {
-      setError(null);
       setBusy(view.provider);
 
       // Connect UI — модалка-iframe, НЕ window.open. Открываем её СИНХРОННО в
@@ -57,12 +55,13 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
             try {
               const res = await connectProvider(view.provider, connectionId);
               if (!res.ok) {
-                setError(res.error);
+                toast.error(res.error);
               } else {
                 connected = true;
+                toast.success(`${view.label} connected`);
               }
             } catch {
-              setError("Something went wrong connecting. Try again.");
+              toast.error("Something went wrong connecting. Try again.");
             } finally {
               ui.close();
               setBusy(null);
@@ -80,7 +79,7 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
         } else if (event.type === "close") {
           setBusy(null);
         } else if (event.type === "error") {
-          setError("Authorization was cancelled or failed. Try again.");
+          toast.error("Authorization was cancelled or failed. Try again.");
           setBusy(null);
         }
       };
@@ -98,7 +97,7 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
       void (async () => {
         const sess = await startConnectSession(view.provider);
         if (!sess.ok) {
-          setError(sess.error);
+          toast.error(sess.error);
           ui.close();
           setBusy(null);
           return;
@@ -111,17 +110,17 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
 
   const runDisconnect = React.useCallback(
     async (view: ConnectionView) => {
-      setError(null);
       setBusy(view.provider);
       try {
         const res = await disconnectProvider(view.provider);
         if (!res.ok) {
-          setError(res.error);
+          toast.error(res.error);
           return;
         }
+        toast.success(`${view.label} disconnected`);
         router.refresh();
       } catch {
-        setError("Something went wrong disconnecting. Try again.");
+        toast.error("Something went wrong disconnecting. Try again.");
       } finally {
         setBusy(null);
       }
@@ -130,20 +129,20 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
   );
 
   const runSync = React.useCallback(async (view: ConnectionView) => {
-    setError(null);
-    setQueued(null);
     setBusy(view.provider);
     try {
       // Кнопка эмитит sync.requested — та же воронка, что и cron (троттлинг/
       // concurrency/ретраи Inngest). Не отдельный force-путь.
       const res = await requestSync(view.provider);
       if (!res.ok) {
-        setError(res.error);
+        toast.error(res.error);
         return;
       }
-      setQueued(view.provider);
+      toast.success(`Sync queued for ${view.label}`, {
+        description: "New data appears shortly.",
+      });
     } catch {
-      setError("Something went wrong queueing the sync. Try again.");
+      toast.error("Something went wrong queueing the sync. Try again.");
     } finally {
       setBusy(null);
     }
@@ -151,15 +150,6 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
 
   return (
     <div className="space-y-4">
-      {error ? (
-        <p
-          role="alert"
-          className="text-destructive-emphasis border-destructive/30 bg-destructive/5 rounded-lg border px-3 py-2 text-sm"
-        >
-          {error}
-        </p>
-      ) : null}
-
       <ul className="divide-border divide-y rounded-xl border">
         {connections.map((view) => {
           const connected = isConnected(view.status);
@@ -179,9 +169,7 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
                 </p>
                 {connected ? (
                   <p className="text-muted-foreground mt-1 text-xs">
-                    {queued === view.provider
-                      ? "Sync queued — new data appears shortly."
-                      : lastSyncLabel(connected, view.lastSyncedAt)}
+                    {lastSyncLabel(connected, view.lastSyncedAt)}
                   </p>
                 ) : null}
               </div>

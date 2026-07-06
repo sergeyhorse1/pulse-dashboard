@@ -98,6 +98,8 @@ export default function RevenueAreaChart({
           stroke="var(--color-revenue)"
           strokeWidth={2}
           isAnimationActive={!reduced}
+          animationDuration={reduced ? 0 : 450}
+          animationEasing="ease-out"
         />
       </AreaChart>
     </ChartContainer>
