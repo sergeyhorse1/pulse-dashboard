@@ -37,6 +37,7 @@ const sendEvent = vi.fn();
 vi.mock("@/inngest/client", () => ({
   inngest: { send: (...args: unknown[]) => sendEvent(...args) },
   connectionCreated: { event: "pulse/connection.created" },
+  syncRequested: { event: "pulse/sync.requested" },
 }));
 
 // In-memory таблица connections. Строки хранятся по JS-ключам; предикаты
@@ -135,6 +136,7 @@ let fakeDb: ReturnType<typeof createFakeDb>;
 import {
   connectProvider,
   disconnectProvider,
+  requestSync,
   startConnectSession,
 } from "@/lib/actions/connections";
 
@@ -302,6 +304,76 @@ describe("connectProvider — бэкфилл-событие только ког�
     const res = await connectProvider("stripe", CONN);
     expect(res).toEqual({ ok: true });
     expect(state.rows).toHaveLength(1);
+  });
+});
+
+describe("requestSync — единая воронка sync.requested", () => {
+  it("без сессии → отказ, событие не шлём", async () => {
+    authMock.mockResolvedValue(null);
+    const res = await requestSync("github");
+    expect(res.ok).toBe(false);
+    expect(sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("невалидный provider → отказ, событие не шлём", async () => {
+    signedIn("user-a");
+    const res = await requestSync("../evil");
+    expect(res.ok).toBe(false);
+    expect(sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("нет connection у юзера → отказ (нельзя синкать неподключённое)", async () => {
+    signedIn("user-a");
+    const res = await requestSync("github");
+    expect(res.ok).toBe(false);
+    expect(sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("connection disconnected → отказ (синк только активной)", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    await disconnectProvider("github");
+    sendEvent.mockClear();
+    const res = await requestSync("github");
+    expect(res.ok).toBe(false);
+    expect(sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("активная connection → эмитит sync.requested, скоуп userId+provider", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    sendEvent.mockClear();
+    const res = await requestSync("github");
+    expect(res).toEqual({ ok: true });
+    expect(sendEvent).toHaveBeenCalledTimes(1);
+    expect(sendEvent).toHaveBeenCalledWith({
+      name: "pulse/sync.requested",
+      data: { userId: "user-a", provider: "github" },
+    });
+  });
+
+  it("нельзя синкнуть ЧУЖУЮ connection (скоуп по userId)", async () => {
+    // Строка активна у user-b; user-a своей github-connection не имеет.
+    state.rows.push({
+      id: "row-b",
+      userId: "user-b",
+      provider: "github",
+      nangoConnectionId: "conn-of-user-b",
+      status: "active",
+    });
+    signedIn("user-a");
+    const res = await requestSync("github");
+    expect(res.ok).toBe(false);
+    expect(sendEvent).not.toHaveBeenCalled();
+  });
+
+  it("сбой шины → ошибка, но экшн не бросает", async () => {
+    signedIn("user-a");
+    await connectProvider("github", CONN);
+    sendEvent.mockClear();
+    sendEvent.mockRejectedValueOnce(new Error("inngest down"));
+    const res = await requestSync("github");
+    expect(res.ok).toBe(false);
   });
 });
 

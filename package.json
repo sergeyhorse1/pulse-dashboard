@@ -21,6 +21,7 @@
   "dependencies": {
     "@auth/drizzle-adapter": "1.11.2",
     "@base-ui/react": "^1.6.0",
+    "@hookform/resolvers": "5.4.0",
     "@nangohq/frontend": "0.70.9",
     "@nangohq/node": "0.70.9",
     "@neondatabase/serverless": "1.1.0",
@@ -40,6 +41,7 @@
     "react-day-picker": "10.0.1",
     "react-dom": "19.2.7",
     "react-email": "6.6.5",
+    "react-hook-form": "7.80.0",
     "recharts": "3.8.0",
     "resend": "6.16.0",
     "server-only": "0.0.1",

@@ -5,6 +5,8 @@ import Nango, {
   type ConnectUI,
   type ConnectUIEvent,
 } from "@nangohq/frontend";
+import { formatDistanceToNow } from "date-fns";
+import { RefreshCwIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -12,9 +14,16 @@ import { ConnectionStatusBadge } from "@/components/connections/connection-statu
 import {
   connectProvider,
   disconnectProvider,
+  requestSync,
   startConnectSession,
 } from "@/lib/actions/connections";
 import { isConnected, type ConnectionView } from "@/lib/connections";
+
+function lastSyncLabel(connected: boolean, lastSyncedAt: Date | null): string {
+  if (!connected) return "";
+  if (!lastSyncedAt) return "Waiting for first sync";
+  return `Last synced ${formatDistanceToNow(lastSyncedAt, { addSuffix: true })}`;
+}
 
 type Props = {
   connectUrl: string;
@@ -25,6 +34,7 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [queued, setQueued] = React.useState<string | null>(null);
 
   const runConnect = React.useCallback(
     (view: ConnectionView) => {
@@ -119,6 +129,26 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
     [router],
   );
 
+  const runSync = React.useCallback(async (view: ConnectionView) => {
+    setError(null);
+    setQueued(null);
+    setBusy(view.provider);
+    try {
+      // Кнопка эмитит sync.requested — та же воронка, что и cron (троттлинг/
+      // concurrency/ретраи Inngest). Не отдельный force-путь.
+      const res = await requestSync(view.provider);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setQueued(view.provider);
+    } catch {
+      setError("Something went wrong queueing the sync. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }, []);
+
   return (
     <div className="space-y-4">
       {error ? (
@@ -147,11 +177,28 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
                 <p className="text-muted-foreground mt-0.5 text-sm">
                   {view.blurb}
                 </p>
+                {connected ? (
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    {queued === view.provider
+                      ? "Sync queued — new data appears shortly."
+                      : lastSyncLabel(connected, view.lastSyncedAt)}
+                  </p>
+                ) : null}
               </div>
 
               <div className="flex items-center gap-2">
                 {connected ? (
                   <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isBusy}
+                      aria-busy={isBusy}
+                      onClick={() => runSync(view)}
+                    >
+                      <RefreshCwIcon />
+                      Sync now
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"

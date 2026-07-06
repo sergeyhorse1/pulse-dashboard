@@ -135,6 +135,37 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Акценты внешнего вида: тонируют только --primary (кнопки/ссылки/акцентная
+   заливка). Значение задаётся на <html data-accent> в корневом layout из cookie.
+   Light — насыщенный цвет + белый текст; dark — светлее + тёмный текст (как
+   нейтральный dark-primary), иначе белый на mid-цвете проваливает 4.5:1.
+   Контраст primary-foreground на каждом акценте верифицирован вычислением
+   (oklch→sRGB→WCAG, обе темы): все ≥4.5. */
+[data-accent="blue"] {
+  --primary: oklch(0.55 0.17 255);
+  --primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-accent="blue"] {
+  --primary: oklch(0.7 0.15 255);
+  --primary-foreground: oklch(0.205 0 0);
+}
+[data-accent="violet"] {
+  --primary: oklch(0.52 0.2 285);
+  --primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-accent="violet"] {
+  --primary: oklch(0.7 0.16 285);
+  --primary-foreground: oklch(0.205 0 0);
+}
+[data-accent="green"] {
+  --primary: oklch(0.52 0.13 155);
+  --primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-accent="green"] {
+  --primary: oklch(0.72 0.15 155);
+  --primary-foreground: oklch(0.205 0 0);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { connections } from "@/db/schema";
-import { connectionCreated, inngest } from "@/inngest/client";
+import { connectionCreated, inngest, syncRequested } from "@/inngest/client";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
@@ -119,6 +119,41 @@ export async function connectProvider(
   }
 
   revalidatePath(CONNECTIONS_PATH);
+  return { ok: true };
+}
+
+// Manual sync: кнопка в UI эмитит то же событие sync.requested, что и cron —
+// единая воронка (runProviderSync с тем же троттлингом/concurrency/ретраями),
+// НЕ отдельный force-путь мимо них. Скоуп по userId+provider: синк можно
+// запросить ТОЛЬКО для СВОЕЙ активной connection (чужую/несуществующую/
+// disconnected — нельзя). Emit best-effort: сбой шины возвращаем ошибкой, но не
+// роняем — connection не тронут.
+export async function requestSync(
+  rawProvider: unknown,
+): Promise<ActionResult> {
+  const guard = await requireSession(rawProvider);
+  if (!guard.ok) return guard;
+  const { userId, provider } = guard;
+
+  const existing = await db
+    .select({ status: connections.status })
+    .from(connections)
+    .where(
+      and(eq(connections.userId, userId), eq(connections.provider, provider)),
+    );
+  if (existing.length === 0 || existing[0].status !== "active") {
+    return { ok: false, error: "Connect this provider before syncing." };
+  }
+
+  try {
+    await inngest.send({
+      name: syncRequested.event,
+      data: { userId, provider },
+    });
+  } catch {
+    return { ok: false, error: "Couldn’t queue the sync. Try again." };
+  }
+
   return { ok: true };
 }
 
