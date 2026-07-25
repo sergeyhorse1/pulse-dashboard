@@ -32,6 +32,16 @@ vi.mock("@/lib/nango", () => ({
 const authMock = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth: () => authMock() }));
 
+// Флаг публичного демо переключаем по кейсам, поэтому геттер, а не константа.
+const envState = { allowPublicDemo: false };
+vi.mock("@/lib/env", () => ({
+  env: {
+    get ALLOW_PUBLIC_DEMO() {
+      return envState.allowPublicDemo;
+    },
+  },
+}));
+
 // Connect эмитит connection.created — шину событий в юнитах глушим.
 const sendEvent = vi.fn();
 vi.mock("@/inngest/client", () => ({
@@ -139,12 +149,13 @@ import {
   requestSync,
   startConnectSession,
 } from "@/lib/actions/connections";
+import { DEMO_EMAIL } from "@/lib/demo";
 
 // Реальный connectionId, который Nango присвоил бы и вернул клиенту.
 const CONN = "nango-conn-abc123";
 
-function signedIn(userId: string) {
-  authMock.mockResolvedValue({ user: { id: userId } });
+function signedIn(userId: string, email = `${userId}@indie.dev`) {
+  authMock.mockResolvedValue({ user: { id: userId, email } });
   // По умолчанию Nango подтверждает: connection принадлежит этому же юзеру
   // (легитимный connect проходит ownership-verify).
   getNangoConnectionOwner.mockResolvedValue(userId);
@@ -153,6 +164,7 @@ function signedIn(userId: string) {
 beforeEach(() => {
   state.rows = [];
   fakeDb = createFakeDb();
+  envState.allowPublicDemo = false;
   authMock.mockReset();
   deleteNangoConnection.mockReset();
   deleteNangoConnection.mockResolvedValue(undefined);
@@ -416,5 +428,91 @@ describe("disconnectProvider — ownership-скоуп по userId", () => {
     expect(row?.status).toBe("disconnected");
     // Отзыв на стороне Nango по реальному id из БД, не по вычислению.
     expect(deleteNangoConnection).toHaveBeenCalledWith("stripe", CONN);
+  });
+});
+
+const DEMO_USER = "demo-user-id";
+const READ_ONLY = { ok: false, error: "Demo is read-only." };
+
+function seedDemoConnection(userId: string) {
+  state.rows.push({
+    id: "row-demo",
+    userId,
+    provider: "github",
+    nangoConnectionId: CONN,
+    status: "active",
+  });
+}
+
+describe("публичное демо — гость не мутирует общий аккаунт", () => {
+  beforeEach(() => {
+    envState.allowPublicDemo = true;
+    signedIn(DEMO_USER, DEMO_EMAIL);
+  });
+
+  // Самый острый путь: иначе гость привяжет СВОЙ реальный Stripe/GitHub к общему
+  // демо-аккаунту, и его выручку увидят все следующие посетители.
+  it("startConnectSession → отказ, session token не минтим", async () => {
+    const res = await startConnectSession("github");
+    expect(createNangoSession).not.toHaveBeenCalled();
+    expect(res).toEqual(READ_ONLY);
+  });
+
+  it("connectProvider → отказ, в Nango не ходим и не пишем строку", async () => {
+    const res = await connectProvider("github", CONN);
+    expect(state.rows).toHaveLength(0);
+    expect(getNangoConnectionOwner).not.toHaveBeenCalled();
+    expect(sendEvent).not.toHaveBeenCalled();
+    expect(res).toEqual(READ_ONLY);
+  });
+
+  it("requestSync → отказ, событие не шлём", async () => {
+    seedDemoConnection(DEMO_USER);
+    const res = await requestSync("github");
+    expect(sendEvent).not.toHaveBeenCalled();
+    expect(res).toEqual(READ_ONLY);
+  });
+
+  it("disconnectProvider → отказ, строка осталась active", async () => {
+    seedDemoConnection(DEMO_USER);
+    const res = await disconnectProvider("github");
+    expect(state.rows[0].status).toBe("active");
+    expect(deleteNangoConnection).not.toHaveBeenCalled();
+    expect(res).toEqual(READ_ONLY);
+  });
+});
+
+describe("read-only не задевает всех остальных", () => {
+  it("публичное демо + обычный юзер → connect проходит", async () => {
+    envState.allowPublicDemo = true;
+    signedIn("user-a");
+    const res = await connectProvider("github", CONN);
+    expect(res).toEqual({ ok: true });
+    expect(state.rows).toHaveLength(1);
+    expect(state.rows[0].status).toBe("active");
+  });
+
+  it("флаг выключен + demo-аккаунт → connect и disconnect проходят", async () => {
+    signedIn(DEMO_USER, DEMO_EMAIL);
+    const connected = await connectProvider("github", CONN);
+    expect(connected).toEqual({ ok: true });
+    expect(state.rows).toHaveLength(1);
+
+    const disconnected = await disconnectProvider("github");
+    expect(disconnected).toEqual({ ok: true });
+    expect(state.rows[0].status).toBe("disconnected");
+  });
+
+  it("флаг выключен + demo-аккаунт → sync и session token проходят", async () => {
+    signedIn(DEMO_USER, DEMO_EMAIL);
+    seedDemoConnection(DEMO_USER);
+    createNangoSession.mockResolvedValue("sess-token-xyz");
+
+    expect(await requestSync("github")).toEqual({ ok: true });
+    expect(sendEvent).toHaveBeenCalledTimes(1);
+    expect(await startConnectSession("github")).toEqual({
+      ok: true,
+      token: "sess-token-xyz",
+    });
   });
 });

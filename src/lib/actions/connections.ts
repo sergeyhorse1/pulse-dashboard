@@ -7,6 +7,8 @@ import { connections } from "@/db/schema";
 import { connectionCreated, inngest, syncRequested } from "@/inngest/client";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isDemoReadOnly } from "@/lib/demo";
+import { env } from "@/lib/env";
 import {
   createNangoSession,
   deleteNangoConnection,
@@ -46,6 +48,15 @@ async function requireSession(
   const userId = session?.user?.id;
   if (!userId) {
     return { ok: false, error: "You need to be signed in." };
+  }
+  // Гейт держим здесь, а не в каждом экшне: новый мутирующий экшн подхватит его через requireSession.
+  if (
+    isDemoReadOnly({
+      allowPublicDemo: env.ALLOW_PUBLIC_DEMO,
+      email: session.user?.email,
+    })
+  ) {
+    return { ok: false, error: "Demo is read-only." };
   }
   if (!isProvider(rawProvider)) {
     return { ok: false, error: "Unknown provider." };

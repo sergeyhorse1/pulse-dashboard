@@ -48,6 +48,38 @@ The predicate is exported as `isDemoLoginAllowed` and reused by the login page t
 decide whether to render the demo button, so visibility and permission cannot
 drift apart.
 
+## Amendment: the public demo account is read-only
+
+Every visitor of a public demo instance signs into the same account, so anything
+one of them writes is what the next one sees. The worst case is not cosmetic: the
+connect flow would let a visitor attach their own real Stripe or GitHub account to
+the shared demo user, publishing their revenue to everyone who opens the page.
+Renaming the profile, disconnecting a provider or triggering a manual sync corrupt
+the shared data in smaller ways.
+
+Server actions are the only surface a visitor can write through, so that is where
+the refusal lives. `isDemoReadOnly({ allowPublicDemo, email })` is a second pure
+predicate next to `isDemoLoginAllowed`; the mutating actions call it right after
+the session check and return `{ ok: false, error: "Demo is read-only." }` before
+touching the database, Nango or the event bus. In `connections.ts` the check sits
+inside the shared `requireSession` helper, which every mutating action in that file
+already goes through, so a future one inherits it.
+
+The predicate depends on `ALLOW_PUBLIC_DEMO`, not on the email alone. Local
+development and the browser test suite sign in as `demo@pulse.dev` through
+`ENABLE_DEMO_LOGIN` while `ALLOW_PUBLIC_DEMO` stays off, and there the account must
+remain fully mutable — connecting and disconnecting providers is exactly what those
+runs exercise. Matching on the email alone would silently freeze them; a unit test
+covers that combination, and weakening the predicate makes it fail.
+
+`updateAccent` is deliberately excluded. The accent is stored in a cookie, so it is
+per-browser: one visitor changing it cannot be seen by another, and blocking it
+would only make the demo look broken.
+
+Scheduled syncing is unaffected. The Inngest cron jobs run server-side under their
+own trigger, not through a user action, so the demo dashboard keeps refreshing its
+numbers while visitors cannot write anything themselves.
+
 ## Consequences
 
 - **Positive:** The production lockout is proven by a test, not just asserted in
@@ -55,6 +87,9 @@ drift apart.
 - **Positive:** The guard is trivially testable without booting the auth stack.
 - **Negative:** The demo user row is created on first demo sign-in if absent,
   which couples the shortcut to the users table — acceptable, and idempotent.
-- **Negative:** On a public demo instance every visitor shares one account and
-  can mutate it (disconnect a provider, rename the profile, change the accent).
-  Accepted for now; a read-only demo or a periodic reseed would be the fix.
+- **Negative:** On a public demo instance every visitor shares one account, so the
+  mutating actions have to refuse them; the controls stay visible and clickable and
+  answer with a toast, which is a slightly odd experience by design.
+- **Negative:** The connect button opens the Nango modal synchronously before the
+  session token is minted, so on a public demo the modal appears and closes again
+  right away, next to the refusal toast.

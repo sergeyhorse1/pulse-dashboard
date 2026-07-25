@@ -24,6 +24,16 @@ vi.mock("next/headers", () => ({
 const authMock = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth: () => authMock() }));
 
+// Флаг публичного демо переключаем по кейсам, поэтому геттер, а не константа.
+const envState = { allowPublicDemo: false };
+vi.mock("@/lib/env", () => ({
+  env: {
+    get ALLOW_PUBLIC_DEMO() {
+      return envState.allowPublicDemo;
+    },
+  },
+}));
+
 type Row = Record<string, unknown>;
 const state: { rows: Row[] } = { rows: [] };
 const colKey = new Map<unknown, string>(
@@ -78,10 +88,12 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { updateAccent, updateProfile } from "@/lib/actions/settings";
+import { DEMO_EMAIL } from "@/lib/demo";
 
 beforeEach(() => {
   state.rows = [];
   fakeDb = createFakeDb();
+  envState.allowPublicDemo = false;
   authMock.mockReset();
   cookieSet.mockReset();
 });
@@ -89,6 +101,17 @@ beforeEach(() => {
 function seedUsers() {
   state.rows.push({ id: "user-a", name: "Old A", email: "a@x.dev" });
   state.rows.push({ id: "user-b", name: "Old B", email: "b@x.dev" });
+  state.rows.push({
+    id: "demo-user-id",
+    name: "Demo Maker",
+    email: DEMO_EMAIL,
+  });
+}
+
+function signedInAsDemo() {
+  authMock.mockResolvedValue({
+    user: { id: "demo-user-id", email: DEMO_EMAIL },
+  });
 }
 
 describe("updateProfile — auth-гейт", () => {
@@ -140,6 +163,40 @@ describe("updateProfile — успех и скоуп по userId", () => {
   });
 });
 
+describe("updateProfile — публичное демо", () => {
+  it("гость демо не переименует общий аккаунт", async () => {
+    seedUsers();
+    envState.allowPublicDemo = true;
+    signedInAsDemo();
+    const res = await updateProfile({ name: "Pwned" });
+    expect(state.rows.find((r) => r.id === "demo-user-id")?.name).toBe(
+      "Demo Maker",
+    );
+    expect(res).toEqual({ ok: false, error: "Demo is read-only." });
+  });
+
+  it("публичное демо + обычный юзер → имя пишется", async () => {
+    seedUsers();
+    envState.allowPublicDemo = true;
+    authMock.mockResolvedValue({ user: { id: "user-a", email: "a@x.dev" } });
+    const res = await updateProfile({ name: "Ada" });
+    expect(res).toEqual({ ok: true });
+    expect(state.rows.find((r) => r.id === "user-a")?.name).toBe("Ada");
+  });
+
+  // Вне публичного деплоя demo-аккаунт мутабельный: на нём стоят локальная
+  // разработка и браузерные тесты.
+  it("флаг выключен + demo-аккаунт → имя пишется", async () => {
+    seedUsers();
+    signedInAsDemo();
+    const res = await updateProfile({ name: "Demo Renamed" });
+    expect(res).toEqual({ ok: true });
+    expect(state.rows.find((r) => r.id === "demo-user-id")?.name).toBe(
+      "Demo Renamed",
+    );
+  });
+});
+
 describe("updateAccent", () => {
   it("без сессии → отказ, cookie не ставим", async () => {
     authMock.mockResolvedValue(null);
@@ -157,6 +214,19 @@ describe("updateAccent", () => {
 
   it("валидный акцент → ставит cookie", async () => {
     authMock.mockResolvedValue({ user: { id: "user-a" } });
+    const res = await updateAccent("violet");
+    expect(res).toEqual({ ok: true });
+    expect(cookieSet).toHaveBeenCalledWith(
+      "pulse_accent",
+      "violet",
+      expect.objectContaining({ path: "/" }),
+    );
+  });
+
+  // Акцент лежит в cookie — он свой у каждого браузера, гостям друг друга не портит.
+  it("на публичном демо остаётся доступным гостю", async () => {
+    envState.allowPublicDemo = true;
+    signedInAsDemo();
     const res = await updateAccent("violet");
     expect(res).toEqual({ ok: true });
     expect(cookieSet).toHaveBeenCalledWith(

@@ -16,6 +16,13 @@ export function isDemoLoginAllowed(context: DemoLoginContext): boolean {
   return context.nodeEnv !== "production" && context.demoLoginEnabled;
 }
 
+export function isDemoReadOnly(context: {
+  allowPublicDemo: boolean;
+  email: string | null | undefined;
+}): boolean {
+  return context.allowPublicDemo && context.email === DEMO_EMAIL;
+}
+
 export function assertDemoLoginAllowed(
   params: DemoLoginContext & { email: string },
 ): void {

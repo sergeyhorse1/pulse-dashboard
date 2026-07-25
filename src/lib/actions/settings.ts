@@ -7,6 +7,8 @@ import { cookies } from "next/headers";
 import { users } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isDemoReadOnly } from "@/lib/demo";
+import { env } from "@/lib/env";
 import { ACCENT_COOKIE, accentSchema } from "@/lib/settings/appearance";
 import { profileSchema } from "@/lib/settings/profile";
 
@@ -21,6 +23,15 @@ export async function updateProfile(raw: unknown): Promise<ActionResult> {
   const userId = session?.user?.id;
   if (!userId) {
     return { ok: false, error: "You need to be signed in." };
+  }
+
+  if (
+    isDemoReadOnly({
+      allowPublicDemo: env.ALLOW_PUBLIC_DEMO,
+      email: session.user?.email,
+    })
+  ) {
+    return { ok: false, error: "Demo is read-only." };
   }
 
   const parsed = profileSchema.safeParse(raw);

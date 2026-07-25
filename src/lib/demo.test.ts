@@ -4,6 +4,7 @@ import {
   DEMO_EMAIL,
   assertDemoLoginAllowed,
   isDemoLoginAllowed,
+  isDemoReadOnly,
 } from "@/lib/demo";
 
 describe("assertDemoLoginAllowed", () => {
@@ -113,4 +114,40 @@ describe("isDemoLoginAllowed", () => {
       }),
     ).toBe(false);
   });
+});
+
+describe("isDemoReadOnly", () => {
+  it("публичное демо + demo-аккаунт → read-only", () => {
+    expect(isDemoReadOnly({ allowPublicDemo: true, email: DEMO_EMAIL })).toBe(
+      true,
+    );
+  });
+
+  it("публичное демо + обычный юзер → мутации разрешены", () => {
+    expect(
+      isDemoReadOnly({ allowPublicDemo: true, email: "maker@indie.dev" }),
+    ).toBe(false);
+  });
+
+  // Без публичного флага demo-аккаунт остаётся полностью мутабельным: на нём
+  // держатся локальная разработка и браузерные тесты (вход через ENABLE_DEMO_LOGIN).
+  it("флаг выключен + demo-аккаунт → мутации разрешены", () => {
+    expect(isDemoReadOnly({ allowPublicDemo: false, email: DEMO_EMAIL })).toBe(
+      false,
+    );
+  });
+
+  it("флаг выключен + обычный юзер → мутации разрешены", () => {
+    expect(
+      isDemoReadOnly({ allowPublicDemo: false, email: "maker@indie.dev" }),
+    ).toBe(false);
+  });
+
+  it.each([null, undefined])(
+    "email %o не считается demo-аккаунтом",
+    (email) => {
+      expect(isDemoReadOnly({ allowPublicDemo: true, email })).toBe(false);
+      expect(isDemoReadOnly({ allowPublicDemo: false, email })).toBe(false);
+    },
+  );
 });
