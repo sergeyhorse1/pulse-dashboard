@@ -20,6 +20,7 @@ function assertDemoLoginAllowedFromEnv(email: string): void {
     email,
     nodeEnv: process.env.NODE_ENV,
     demoLoginEnabled: env.ENABLE_DEMO_LOGIN,
+    allowPublicDemo: env.ALLOW_PUBLIC_DEMO,
   });
 }
 
@@ -49,7 +50,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
       },
     }),
-    // Demo-shortcut без magic-link. Guard (prod-lockout даже с флагом) — в assertDemoLoginAllowed.
+    // Demo-shortcut без magic-link. Guard — в assertDemoLoginAllowed.
     Credentials({
       id: "demo",
       name: "Demo",

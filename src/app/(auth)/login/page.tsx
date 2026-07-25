@@ -1,10 +1,14 @@
 import { LoginForm } from "@/app/(auth)/login/login-form";
+import { isDemoLoginAllowed } from "@/lib/demo";
 import { env } from "@/lib/env";
 
 export default function LoginPage() {
-  // Demo-кнопку показываем только там, где shortcut реально разрешён (prod-lockout — в guard'е).
-  const showDemo =
-    env.ENABLE_DEMO_LOGIN && process.env.NODE_ENV !== "production";
+  // Тот же предикат, что и в guard'е — иначе кнопка и реальное разрешение разъезжаются.
+  const showDemo = isDemoLoginAllowed({
+    nodeEnv: process.env.NODE_ENV,
+    demoLoginEnabled: env.ENABLE_DEMO_LOGIN,
+    allowPublicDemo: env.ALLOW_PUBLIC_DEMO,
+  });
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4">

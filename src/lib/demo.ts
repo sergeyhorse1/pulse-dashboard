@@ -1,24 +1,33 @@
 export const DEMO_EMAIL = "demo@pulse.dev";
 
-// Чистое ядро guard'а — без env/db, чтобы юнит-тест гонял все комбинации без бута Auth.js/env.
-// Инвариант: prod закрыт ДАЖЕ при demoLoginEnabled=true (жёсткий double-guard).
-export function assertDemoLoginAllowed(params: {
-  email: string;
+type DemoLoginContext = {
   nodeEnv: string | undefined;
   demoLoginEnabled: boolean;
-}): void {
-  const { email, nodeEnv, demoLoginEnabled } = params;
+  allowPublicDemo: boolean;
+};
 
-  if (email !== DEMO_EMAIL) {
+// Чистое ядро guard'а — без env/db, чтобы юнит-тест гонял все комбинации без бута Auth.js/env.
+// Инвариант: в prod shortcut открывает ТОЛЬКО allowPublicDemo; demoLoginEnabled там бессилен.
+export function isDemoLoginAllowed(context: DemoLoginContext): boolean {
+  if (context.allowPublicDemo) {
+    return true;
+  }
+
+  return context.nodeEnv !== "production" && context.demoLoginEnabled;
+}
+
+export function assertDemoLoginAllowed(
+  params: DemoLoginContext & { email: string },
+): void {
+  if (params.email !== DEMO_EMAIL) {
     throw new Error("Demo login is only available for the demo account");
   }
 
-  // Жёсткий инвариант: в проде shortcut запрещён при любом значении флага.
-  if (nodeEnv === "production") {
-    throw new Error("Demo login is disabled in production");
-  }
-
-  if (!demoLoginEnabled) {
-    throw new Error("Demo login is disabled");
+  if (!isDemoLoginAllowed(params)) {
+    throw new Error(
+      params.nodeEnv === "production"
+        ? "Demo login is disabled in production"
+        : "Demo login is disabled",
+    );
   }
 }

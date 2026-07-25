@@ -16,7 +16,11 @@ const ORIGINAL_ENV = { ...process.env };
 // Модуль валидирует process.env на импорте, поэтому каждый кейс — свежий импорт
 // с полностью пересобранным набором переменных (иначе окружение раннера/CI течёт в тест).
 async function loadEnv(overrides: Record<string, string | undefined> = {}) {
-  for (const key of [...Object.keys(VALID), "ENABLE_DEMO_LOGIN"]) {
+  for (const key of [
+    ...Object.keys(VALID),
+    "ENABLE_DEMO_LOGIN",
+    "ALLOW_PUBLIC_DEMO",
+  ]) {
     delete process.env[key];
   }
   for (const [key, value] of Object.entries({ ...VALID, ...overrides })) {
@@ -64,6 +68,27 @@ describe("env — ENABLE_DEMO_LOGIN", () => {
     async (value) => {
       const env = await loadEnv({ ENABLE_DEMO_LOGIN: value });
       expect(env.ENABLE_DEMO_LOGIN).toBe(false);
+    },
+  );
+});
+
+describe("env — ALLOW_PUBLIC_DEMO", () => {
+  it("отсутствует → false", async () => {
+    const env = await loadEnv();
+    expect(env.ALLOW_PUBLIC_DEMO).toBe(false);
+  });
+
+  it("строка 'true' → true", async () => {
+    const env = await loadEnv({ ALLOW_PUBLIC_DEMO: "true" });
+    expect(env.ALLOW_PUBLIC_DEMO).toBe(true);
+  });
+
+  // Флаг снимает prod-lockout demo-входа, поэтому «похожие на да» значения его не включают.
+  it.each(["1", "TRUE", "yes", "on", ""])(
+    "значение %o не открывает публичный demo",
+    async (value) => {
+      const env = await loadEnv({ ALLOW_PUBLIC_DEMO: value });
+      expect(env.ALLOW_PUBLIC_DEMO).toBe(false);
     },
   );
 });
