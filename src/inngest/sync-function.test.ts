@@ -79,6 +79,8 @@ vi.mock("@/lib/db", () => ({
   ),
 }));
 
+vi.mock("@/lib/env", () => ({ env: { ALLOW_PUBLIC_DEMO: false } }));
+
 const nangoProxy = vi.fn();
 vi.mock("@/lib/nango", () => ({
   nangoProxy: (...args: unknown[]) => nangoProxy(...args),

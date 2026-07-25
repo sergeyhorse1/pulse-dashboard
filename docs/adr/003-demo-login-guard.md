@@ -76,9 +76,15 @@ covers that combination, and weakening the predicate makes it fail.
 per-browser: one visitor changing it cannot be seen by another, and blocking it
 would only make the demo look broken.
 
-Scheduled syncing is unaffected. The Inngest cron jobs run server-side under their
-own trigger, not through a user action, so the demo dashboard keeps refreshing its
-numbers while visitors cannot write anything themselves.
+Scheduled syncing skips the demo account too. The seed gives it three active
+connections whose Nango ids are invented, so a scheduled sync can only fail: it asks
+Nango for a connection that does not exist, and every run lands in `sync_runs` as an
+error that the row drawer then shows as "Latest sync run: error". The refresh crons
+therefore drop the demo account from the list of connections they emit
+`sync.requested` for, and its numbers become a static showcase. The filter calls the
+same `isDemoReadOnly` predicate the actions use, so the account is frozen by one rule
+rather than two that can drift; with `ALLOW_PUBLIC_DEMO` off the crons treat it like
+any other account, which is what local development and the browser suite rely on.
 
 ## Consequences
 
@@ -93,3 +99,7 @@ numbers while visitors cannot write anything themselves.
 - **Negative:** The connect button opens the Nango modal synchronously before the
   session token is minted, so on a public demo the modal appears and closes again
   right away, next to the refusal toast.
+- **Negative:** Nothing refreshes the seeded snapshots on a public demo, so they age
+  in place. The dashboard's default window is relative to today, so after a few months
+  it slides past the seeded dates and shows an empty demo. The fix is to reseed
+  periodically — a separate piece of work, not part of this decision.

@@ -1,7 +1,9 @@
 import { and, eq } from "drizzle-orm";
 
-import { connections } from "@/db/schema";
+import { connections, users } from "@/db/schema";
 import { db } from "@/lib/db";
+import { isDemoReadOnly } from "@/lib/demo";
+import { env } from "@/lib/env";
 import type { Provider } from "@/lib/sync/types";
 
 import { connectionCreated, inngest, syncRequested } from "./client";
@@ -24,15 +26,27 @@ const SYNC_RETRIES = 4;
 async function activeConnections(
   provider: Provider,
 ): Promise<{ userId: string }[]> {
-  return db
-    .select({ userId: connections.userId })
+  const rows = await db
+    .select({ userId: connections.userId, email: users.email })
     .from(connections)
+    .innerJoin(users, eq(connections.userId, users.id))
     .where(
       and(
         eq(connections.provider, provider),
         eq(connections.status, "active"),
       ),
     );
+
+  // Тот же предикат, что и в мутирующих экшнах: правило «аккаунт заморожен» должно быть одно.
+  return rows
+    .filter(
+      (row) =>
+        !isDemoReadOnly({
+          allowPublicDemo: env.ALLOW_PUBLIC_DEMO,
+          email: row.email,
+        }),
+    )
+    .map((row) => ({ userId: row.userId }));
 }
 
 // Cron эмитит sync.requested на КАЖДУЮ активную connection провайдера. Сама

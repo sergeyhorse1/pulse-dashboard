@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-// Границы (db/nango тянут env) глушим — тестируем только конфиг регистрации.
+// Границы (db/nango/env) глушим — тестируем только конфиг регистрации.
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/nango", () => ({ nangoProxy: vi.fn(), deleteNangoConnection: vi.fn() }));
+vi.mock("@/lib/env", () => ({ env: { ALLOW_PUBLIC_DEMO: false } }));
 
 import {
   backfillConnection,
