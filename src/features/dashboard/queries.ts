@@ -5,10 +5,10 @@ import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { metricSnapshots } from "@/db/schema";
 import type { Provider } from "@/types/snapshot";
-import { buildDashboard, type DashboardData } from "@/lib/dashboard/build";
-import { resolvePeriod } from "@/lib/dashboard/period";
+import { buildDashboard, type DashboardData } from "./build";
+import { resolvePeriod } from "./period";
 
-export type { DashboardData } from "@/lib/dashboard/build";
+export type { DashboardData } from "./build";
 
 export async function getDashboardData(input: {
   userId: string;

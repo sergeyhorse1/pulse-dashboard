@@ -14,7 +14,7 @@ import {
   formatKpiValue,
   type Direction,
   type Kpi,
-} from "@/lib/dashboard/kpi";
+} from "./kpi";
 
 const METRIC_LABEL: Record<Metric, string> = {
   mrr: "MRR",

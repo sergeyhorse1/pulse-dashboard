@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { revenueByDay, revenueByProvider } from "@/lib/dashboard/charts";
-import type { SnapshotRow } from "@/lib/dashboard/kpi";
+import { revenueByDay, revenueByProvider } from "./charts";
+import type { SnapshotRow } from "./kpi";
 
 function rev(
   date: string,

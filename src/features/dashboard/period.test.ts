@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { enumerateDays, resolvePeriod } from "@/lib/dashboard/period";
+import { enumerateDays, resolvePeriod } from "./period";
 import { parseDashboardParams } from "@/lib/search-params";
 
 const NOW = new Date("2026-07-05T14:30:00Z");

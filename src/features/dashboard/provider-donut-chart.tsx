@@ -12,7 +12,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
-import type { ProviderSlice } from "@/lib/dashboard/charts";
+import type { ProviderSlice } from "./charts";
 
 export default function ProviderDonutChart({
   slices,

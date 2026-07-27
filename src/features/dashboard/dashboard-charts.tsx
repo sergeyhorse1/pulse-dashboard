@@ -13,7 +13,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeferredMount } from "@/hooks/use-deferred-mount";
-import type { ProviderSlice, RevenuePoint } from "@/lib/dashboard/charts";
+import type { ProviderSlice, RevenuePoint } from "./charts";
 
 // Файл держим клиентским ради ssr:false ниже: в Next 16 серверный компонент такой dynamic не примет.
 const chartFallback = <Skeleton className="h-64 w-full" />;

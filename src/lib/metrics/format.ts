@@ -1,4 +1,4 @@
-import { METRIC_KIND } from "@/lib/dashboard/kpi";
+import { METRIC_KIND } from "@/lib/metric-kind";
 import type { Provider } from "@/lib/providers";
 import type { MetricName } from "@/lib/search-params";
 

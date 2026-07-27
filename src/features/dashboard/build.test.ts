@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { KPI_METRICS, buildDashboard } from "@/lib/dashboard/build";
-import type { SnapshotRow } from "@/lib/dashboard/kpi";
-import { resolvePeriod } from "@/lib/dashboard/period";
+import { KPI_METRICS, buildDashboard } from "./build";
+import type { SnapshotRow } from "./kpi";
+import { resolvePeriod } from "./period";
 
 const period = resolvePeriod(
   { from: "2026-07-01", to: "2026-07-03" },

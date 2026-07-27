@@ -5,7 +5,7 @@ import {
   formatKpiDelta,
   formatKpiValue,
   type SnapshotRow,
-} from "@/lib/dashboard/kpi";
+} from "./kpi";
 
 function row(
   metric: SnapshotRow["metric"],

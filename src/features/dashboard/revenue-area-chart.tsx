@@ -10,7 +10,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
-import type { RevenuePoint } from "@/lib/dashboard/charts";
+import type { RevenuePoint } from "./charts";
 
 const chartConfig = {
   revenue: { label: "Revenue", color: "var(--chart-1)" },

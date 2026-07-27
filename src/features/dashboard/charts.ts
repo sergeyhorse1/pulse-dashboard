@@ -1,7 +1,7 @@
 import type { Provider } from "@/types/snapshot";
 import { PROVIDER_META } from "@/lib/providers";
 import { decimalToMinorUnits, minorUnitsToDecimal } from "@/lib/money";
-import type { SnapshotRow } from "@/lib/dashboard/kpi";
+import type { SnapshotRow } from "./kpi";
 
 function dominantRevenueCurrency(rows: readonly SnapshotRow[]): string | null {
   const sums = new Map<string | null, bigint>();

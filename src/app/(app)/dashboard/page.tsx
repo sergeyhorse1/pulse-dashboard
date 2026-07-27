@@ -6,12 +6,12 @@ import { connections as connectionsTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseDashboardParams } from "@/lib/search-params";
-import { getDashboardData } from "@/lib/dashboard/queries";
+import { getDashboardData } from "@/features/dashboard/queries";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { KpiCards } from "@/components/dashboard/kpi-cards";
-import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
-import { DashboardControls } from "@/components/dashboard/dashboard-controls";
+import { KpiCards } from "@/features/dashboard/kpi-cards";
+import { DashboardCharts } from "@/features/dashboard/dashboard-charts";
+import { DashboardControls } from "@/features/dashboard/dashboard-controls";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

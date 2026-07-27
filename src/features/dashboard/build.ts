@@ -1,12 +1,12 @@
 import type { Metric } from "@/types/snapshot";
-import { computeKpi, type Kpi, type SnapshotRow } from "@/lib/dashboard/kpi";
+import { computeKpi, type Kpi, type SnapshotRow } from "./kpi";
 import {
   revenueByDay,
   revenueByProvider,
   type ProviderSlice,
   type RevenuePoint,
-} from "@/lib/dashboard/charts";
-import { enumerateDays, type Period } from "@/lib/dashboard/period";
+} from "./charts";
+import { enumerateDays, type Period } from "./period";
 
 export const KPI_METRICS = [
   "mrr",
