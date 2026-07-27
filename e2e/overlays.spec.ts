@@ -1,7 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Клик-снаружи и фокус-трап браузерные: в jsdom они не отрабатывают, поэтому
 // живут здесь, а не в юнитах оверлеев.
+
+// Слушатель ⌘K вешается в useEffect, то есть до гидрации нажатие уходит в пустоту.
+async function openPalette(page: Page) {
+  const search = page.getByPlaceholder("Search pages and actions…");
+  await expect(async () => {
+    if (!(await search.isVisible())) {
+      await page.keyboard.press("ControlOrMeta+k");
+    }
+    await expect(search).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  return search;
+}
 
 test.describe("оверлеи", () => {
   test("клик вне поповера фильтров закрывает его", async ({ page }) => {
@@ -62,24 +74,21 @@ test.describe("оверлеи", () => {
   }) => {
     await page.goto("/dashboard");
 
-    await page.keyboard.press("ControlOrMeta+k");
-    const search = page.getByPlaceholder("Search pages and actions…");
-    await expect(search).toBeVisible();
+    const search = await openPalette(page);
 
     await search.fill("metr");
     await page.keyboard.press("Escape");
     await expect(search).toBeHidden();
 
-    await page.keyboard.press("ControlOrMeta+k");
-    await expect(search).toBeVisible();
+    await openPalette(page);
     await expect(search).toHaveValue("");
   });
 
   test("палитра команд ведёт на выбранную страницу", async ({ page }) => {
     await page.goto("/dashboard");
 
-    await page.keyboard.press("ControlOrMeta+k");
-    await page.getByPlaceholder("Search pages and actions…").fill("Metrics");
+    const search = await openPalette(page);
+    await search.fill("Metrics");
     await page
       .getByRole("option", { name: /Metrics/ })
       .first()
