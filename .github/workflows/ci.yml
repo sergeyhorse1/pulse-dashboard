@@ -27,7 +27,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
+      # Тот же прогон держит и архитектурные границы: boundaries/dependencies
+      # (фича не тянет фичу, shared не тянет фичу), boundaries/no-unknown-files
+      # и import/no-cycle настроены в eslint.config.mjs.
+      - name: Lint and module boundaries
+        run: pnpm lint
 
   typecheck:
     name: Types
