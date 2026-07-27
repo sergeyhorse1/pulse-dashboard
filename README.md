@@ -20,7 +20,7 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript strict · Tailwind 
 
 - Five providers connect through Nango; three of them feed data today. Stripe, Gumroad, GitHub, npm and Twitter/X share one OAuth path, so token storage and refresh never reach application code. Normalizers and a cron exist for Stripe (revenue, net revenue, MRR), GitHub (stars) and npm (downloads): Stripe every 15 minutes, GitHub hourly, npm once a day. Gumroad and Twitter connect fine but do not sync yet, and the sync layer raises an error there rather than returning an empty result that would read as a quiet success.
 - The metrics table is server-driven. Tanstack Table runs in manual mode, so paging, sorting, filtering and search all resolve in Postgres instead of against a client-side copy of the dataset. That state lives in `searchParams`, so any view is a URL you can hand to someone.
-- Sync is idempotent, and the money arithmetic is deliberately boring. A snapshot is keyed by `(connection, metric, date)` and written with an upsert, and the date bucket is canonicalized in UTC so a job running at local midnight cannot slip past the unique key. Amounts stay in integer minor units, and no sum mixes currencies.
+- Sync is idempotent, and the money arithmetic is deliberately boring. A snapshot is unique on `(user, provider, metric, date)` and written with an upsert, so a reconnect that mints a fresh connection id still lands on the same row, and the date bucket is canonicalized in UTC so a job running at local midnight cannot slip past that key. Amounts stay in integer minor units, and no sum mixes currencies.
 
 ## Run locally
 
@@ -89,7 +89,7 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript strict · Tailwind 
 
 - Провайдеров подключается пять, данные идут от трёх. Stripe, Gumroad, GitHub, npm и Twitter/X ходят по одному OAuth-пути: токены хранит и обновляет Nango, а не приложение. Нормализаторы и cron есть у Stripe (выручка, net revenue, MRR), GitHub (звёзды) и npm (скачивания): Stripe обновляется каждые 15 минут, GitHub раз в час, npm раз в сутки. Gumroad и Twitter подключаются, но пока не синкаются, и слой синка отдаёт там ошибку вместо пустого ответа, который легко принять за успех.
 - Таблица метрик не тянет выборку в браузер. Tanstack Table работает в manual mode, поэтому страницы, сортировка, фильтры и поиск уходят в Postgres. Состояние лежит в `searchParams`, так что любой вид можно скинуть ссылкой.
-- Снапшот ключуется по `(connection, metric, date)` и пишется через upsert, а дата-бакет канонизируется в UTC: иначе прогон в локальную полночь проскочил бы мимо unique-ключа. Синк от этого идемпотентный. Арифметика денег нарочно скучная: суммы в целых минорных единицах, валюты в SUM не смешиваются.
+- Снапшот уникален по `(user, provider, metric, date)` и пишется через upsert, поэтому переподключение провайдера с новым connection id попадает в ту же строку. Дата-бакет канонизируется в UTC: иначе прогон в локальную полночь проскочил бы мимо этого ключа. Синк от этого идемпотентный. Арифметика денег нарочно скучная: суммы в целых минорных единицах, валюты в SUM не смешиваются.
 
 ## Запуск локально
 
