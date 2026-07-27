@@ -148,7 +148,7 @@ import {
   disconnectProvider,
   requestSync,
   startConnectSession,
-} from "@/lib/actions/connections";
+} from "./actions";
 import { DEMO_EMAIL } from "@/lib/demo";
 
 // Реальный connectionId, который Nango присвоил бы и вернул клиенту.

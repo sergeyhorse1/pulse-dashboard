@@ -5,9 +5,9 @@ import { connections as connectionsTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { toConnectionStatus, type ConnectionView } from "@/lib/connections";
+import { toConnectionStatus, type ConnectionView } from "@/features/connections/connection-status";
 import { PROVIDERS, PROVIDER_META } from "@/lib/providers";
-import { ProviderConnections } from "@/components/connections/provider-connections";
+import { ProviderConnections } from "@/features/connections/provider-connections";
 
 export default async function ConnectionsPage() {
   const session = await auth();

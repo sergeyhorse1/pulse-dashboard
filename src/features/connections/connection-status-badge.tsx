@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import type { ConnectionStatus } from "@/lib/connections";
+import type { ConnectionStatus } from "./connection-status";
 
 const STATUS_META: Record<ConnectionStatus, { label: string; dot: string }> = {
   connected: { label: "Connected", dot: "bg-success" },

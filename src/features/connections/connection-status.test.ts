@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isConnected, toConnectionStatus } from "@/lib/connections";
+import { isConnected, toConnectionStatus } from "./connection-status";
 import {
   PROVIDERS,
   PROVIDER_META,

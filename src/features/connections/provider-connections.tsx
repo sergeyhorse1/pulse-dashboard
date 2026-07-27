@@ -11,14 +11,14 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { ConnectionStatusBadge } from "@/components/connections/connection-status-badge";
+import { ConnectionStatusBadge } from "./connection-status-badge";
 import {
   connectProvider,
   disconnectProvider,
   requestSync,
   startConnectSession,
-} from "@/lib/actions/connections";
-import { isConnected, type ConnectionView } from "@/lib/connections";
+} from "./actions";
+import { isConnected, type ConnectionView } from "./connection-status";
 
 function lastSyncLabel(connected: boolean, lastSyncedAt: Date | null): string {
   if (!connected) return "";
