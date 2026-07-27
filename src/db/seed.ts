@@ -45,7 +45,15 @@ function randInt(min: number, max: number): number {
 // ─── Date range ──────────────────────────────────────────────────────
 
 const DAYS = 90;
-const endDate = new Date("2026-07-03T00:00:00Z");
+// Кончаем сегодняшним UTC-днём: дефолтное окно дашборда последние 30 дней, с фиксированной датой демо пустеет.
+const runDate = new Date();
+const endDate = new Date(
+  Date.UTC(
+    runDate.getUTCFullYear(),
+    runDate.getUTCMonth(),
+    runDate.getUTCDate(),
+  ),
+);
 const startDate = new Date(endDate);
 startDate.setUTCDate(startDate.getUTCDate() - DAYS + 1);
 
