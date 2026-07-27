@@ -2,7 +2,7 @@
 
 import { LogOutIcon } from "lucide-react";
 
-import { signOutAction } from "@/lib/actions/auth";
+import { signOutAction } from "./actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {

@@ -7,7 +7,7 @@ import {
   demoSignIn,
   magicLinkSignIn,
   type LoginState,
-} from "@/lib/actions/auth";
+} from "./actions";
 
 const initial: LoginState = {};
 

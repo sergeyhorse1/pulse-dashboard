@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppTopbar } from "@/components/app-topbar";
 import { CommandMenu } from "@/components/command-palette";
-import { UserMenu } from "@/components/user-menu";
+import { UserMenu } from "@/features/auth/user-menu";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToasterMount } from "@/components/ui/toaster-mount";

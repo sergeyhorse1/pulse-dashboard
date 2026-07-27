@@ -1,4 +1,4 @@
-import { LoginForm } from "@/app/(auth)/login/login-form";
+import { LoginForm } from "@/features/auth/login-form";
 import { isDemoLoginAllowed } from "@/lib/demo";
 import { env } from "@/lib/env";
 
