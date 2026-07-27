@@ -27,7 +27,7 @@ vi.mock("next-themes", () => ({
   useTheme: () => ({ setTheme }),
 }));
 
-import { CommandMenu } from "@/components/command-palette";
+import { CommandMenu } from "./command-palette";
 
 // cmdk дёргает ResizeObserver + scrollIntoView, обоих нет в jsdom →
 // без стабов «Unable to find role=dialog». matchMedia — для Base UI Dialog.

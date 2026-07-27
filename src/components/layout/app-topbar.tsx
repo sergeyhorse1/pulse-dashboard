@@ -13,8 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useCommandMenu } from "@/components/command-palette";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { useCommandMenu } from "./command-palette";
+import { ThemeToggle } from "./theme-toggle";
 
 export function AppTopbar({ userMenu }: { userMenu: React.ReactNode }) {
   const pathname = usePathname();

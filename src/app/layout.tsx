@@ -3,7 +3,7 @@ import { Geist } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ACCENT_COOKIE, parseAccent } from "@/features/settings/appearance";
 
 const geist = Geist({
