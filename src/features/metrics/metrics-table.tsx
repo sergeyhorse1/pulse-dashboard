@@ -26,21 +26,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
-import type { MetricRow, MetricsResult } from "@/lib/actions/metrics";
+import type { MetricRow, MetricsResult } from "./actions";
 import {
   useColumnVisibility,
   writeColumnVisibility,
-} from "@/components/metrics/column-visibility";
-import { metricsColumns, SORTABLE } from "@/components/metrics/columns";
-import { useMetricsUrl } from "@/components/metrics/use-metrics-url";
-import { MetricsSearch } from "@/components/metrics/metrics-search";
-import { MetricsFilters } from "@/components/metrics/metrics-filters";
-import { MetricsViewOptions } from "@/components/metrics/metrics-view-options";
-import { MetricsPagination } from "@/components/metrics/metrics-pagination";
+} from "./column-visibility";
+import { metricsColumns, SORTABLE } from "./columns";
+import { useMetricsUrl } from "./use-metrics-url";
+import { MetricsSearch } from "./metrics-search";
+import { MetricsFilters } from "./metrics-filters";
+import { MetricsViewOptions } from "./metrics-view-options";
+import { MetricsPagination } from "./metrics-pagination";
 
 const MetricDetailSheet = dynamic(
   () =>
-    import("@/components/metrics/metric-detail-sheet").then(
+    import("./metric-detail-sheet").then(
       (m) => m.MetricDetailSheet,
     ),
   { ssr: false },

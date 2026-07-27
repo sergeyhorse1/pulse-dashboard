@@ -3,15 +3,15 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-import type { MetricRow } from "@/lib/actions/metrics";
+import type { MetricRow } from "./actions";
 
 // Server action замокан — компонент тестируем изолированно (в jsdom нет БД/сети).
 const getSnapshotDetail = vi.fn();
-vi.mock("@/lib/actions/metrics", () => ({
+vi.mock("./actions", () => ({
   getSnapshotDetail: (...args: unknown[]) => getSnapshotDetail(...args),
 }));
 
-import { MetricDetailSheet } from "@/components/metrics/metric-detail-sheet";
+import { MetricDetailSheet } from "./metric-detail-sheet";
 
 // Base UI Dialog/Sheet в jsdom требует ResizeObserver + scrollIntoView.
 beforeAll(() => {

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
-import { getMetrics } from "@/lib/actions/metrics";
-import { MetricsTable } from "@/components/metrics/metrics-table";
+import { getMetrics } from "@/features/metrics/actions";
+import { MetricsTable } from "@/features/metrics/metrics-table";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

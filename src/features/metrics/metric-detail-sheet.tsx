@@ -16,12 +16,12 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getSnapshotDetail, type MetricRow } from "@/lib/actions/metrics";
+import { getSnapshotDetail, type MetricRow } from "./actions";
 import {
   METRIC_LABEL,
   PROVIDER_LABEL,
   formatMetricValue,
-} from "@/lib/metrics/format";
+} from "./format";
 
 const SYNC_STATUS_LABEL: Record<string, string> = {
   success: "Success",

@@ -133,7 +133,7 @@ vi.mock("@/lib/db", () => ({
   db: new Proxy({}, { get: (_t, prop) => (fakeDb as any)[prop] }),
 }));
 
-import { getMetrics } from "@/lib/actions/metrics";
+import { getMetrics } from "./actions";
 
 function seed(
   userId: string,

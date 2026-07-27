@@ -12,8 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { MetricRow } from "@/lib/actions/metrics";
-import { COLUMN_LABELS } from "@/components/metrics/columns";
+import type { MetricRow } from "./actions";
+import { COLUMN_LABELS } from "./columns";
 
 export function MetricsViewOptions({ table }: { table: Table<MetricRow> }) {
   const columns = table.getAllColumns().filter((c) => c.getCanHide());

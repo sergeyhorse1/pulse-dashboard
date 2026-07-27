@@ -3,12 +3,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Badge } from "@/components/ui/badge";
-import type { MetricRow } from "@/lib/actions/metrics";
+import type { MetricRow } from "./actions";
 import {
   METRIC_LABEL,
   PROVIDER_LABEL,
   formatMetricValue,
-} from "@/lib/metrics/format";
+} from "./format";
 
 function formatDate(day: string): string {
   const [y, m, d] = day.split("-").map(Number);

@@ -12,7 +12,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { METRIC_LABEL, PROVIDER_LABEL } from "@/lib/metrics/format";
+import { METRIC_LABEL, PROVIDER_LABEL } from "./format";
 import {
   METRICS,
   PROVIDERS,

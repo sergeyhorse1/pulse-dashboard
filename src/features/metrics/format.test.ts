@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMetricValue } from "@/lib/metrics/format";
+import { formatMetricValue } from "./format";
 
 describe("formatMetricValue — деньги", () => {
   it("USD с символом, группировкой и 2 знаками", () => {
