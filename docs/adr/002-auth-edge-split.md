@@ -6,40 +6,40 @@ Accepted
 
 ## Context
 
-Authentication uses Auth.js v5 with the Drizzle adapter for magic-link
-(email) sign-in. Route protection runs in Next.js middleware, which executes on
-the edge runtime. The Drizzle adapter pulls in the database driver, which is not
-edge-compatible — importing the full auth config into middleware breaks at the
-runtime boundary.
+Authentication uses Auth.js v5 with the Drizzle adapter for magic-link (email)
+sign-in. Route protection runs in Next.js middleware, which executes on the edge
+runtime. The Drizzle adapter pulls in the database driver, and that driver does
+not run on the edge, so importing the full auth config into middleware breaks at
+the runtime boundary.
 
-Separately, a database session strategy would require the middleware to read the
-session from Postgres on every request, which again forces a database call on the
-edge.
+A database session strategy fails from the other side: the middleware would have
+to read the session out of Postgres on every request, which puts a database call
+back on the edge.
 
 ## Decision
 
 Split the configuration in two:
 
-- `src/lib/auth.config.ts` — edge-safe. Holds only pages, the `authorized`
-  callback (route gating), the `session` callback, and an empty `providers`
-  array. No adapter, no database, no env. This is what `middleware.ts` imports.
-- `src/lib/auth.ts` — Node-only (`import 'server-only'`). Spreads the shared
-  config and adds the Drizzle adapter and the real providers (Resend magic link,
-  demo credentials). This is what route handlers and server actions import.
+- `src/lib/auth.config.ts` is the edge-safe half. It holds pages, the
+  `authorized` callback (route gating), the `session` callback, and an empty
+  `providers` array. No adapter, no database, no env. `middleware.ts` imports
+  this one.
+- `src/lib/auth.ts` is Node-only (`import 'server-only'`). It spreads the shared
+  config and adds the Drizzle adapter plus the real providers (Resend magic
+  link, demo credentials). Route handlers and server actions import this one.
 
-Use a **JWT session strategy** so the middleware verifies the session from the
-signed cookie without any database round-trip. The adapter still persists the
-verification token for the magic-link exchange; only the session itself is a JWT.
-The user id is carried on `token.sub` and surfaced on `session.user.id` via the
-`session` callback.
+Sessions are JWTs, so the middleware verifies one from the signed cookie without
+a database round-trip. The adapter still persists the verification token for the
+magic-link exchange; only the session itself is a JWT. The user id rides on
+`token.sub`, and the `session` callback surfaces it as `session.user.id`.
 
 ## Consequences
 
 - **Positive:** Middleware stays edge-compatible and does no database work.
-- **Positive:** One source of truth for gating logic (the shared `authorized`
-  callback), reused by both instances.
-- **Note:** Middleware only guards page routes. Server actions and route handlers
-  are not covered by middleware and must call `auth()` themselves — the app-group
-  layout establishes that reference pattern.
-- **Trade-off:** JWT sessions cannot be revoked server-side before expiry, which
-  is acceptable for this app's threat model.
+- **Positive:** Both instances share one `authorized` callback, so gating logic
+  has a single home.
+- **Note:** Middleware guards page routes only. Server actions and route
+  handlers fall outside it and have to call `auth()` themselves; the app-group
+  layout is the reference for how.
+- **Trade-off:** A JWT session cannot be revoked server-side before it expires,
+  which this app's threat model accepts.

@@ -11,6 +11,6 @@
 - [ ] Type check passes
 - [ ] Lint passes
 - [ ] Tests pass
-- [ ] Visual check (if UI changed) — screenshots attached
+- [ ] Visual check (if UI changed), screenshots attached
 
 ## Notes

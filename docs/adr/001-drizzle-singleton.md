@@ -6,16 +6,23 @@ Accepted
 
 ## Context
 
-Next.js development mode uses hot-module replacement (HMR), which re-executes module code on each change. Without precaution, every HMR cycle creates a new database connection, quickly exhausting the connection pool on Neon's serverless Postgres.
+Next.js dev mode reloads modules on every change (HMR), which re-runs their
+top-level code. A fresh Drizzle client per reload means a fresh connection per
+reload, and the pool on Neon's serverless Postgres drains fast.
 
 ## Decision
 
-Use the `globalThis` pattern to cache the Drizzle client instance across HMR reloads in development. In production, modules are only evaluated once, so the singleton is naturally maintained.
+Cache the Drizzle client on `globalThis` so it survives HMR reloads. Production
+evaluates each module once, so there the singleton holds without any help.
 
-Additionally, `lib/db.ts` imports `server-only` to prevent accidental inclusion in client bundles, which would leak the `DATABASE_URL` secret.
+`lib/db.ts` also imports `server-only`, which turns an accidental client-side
+import into a build error rather than a leaked `DATABASE_URL`.
 
 ## Consequences
 
-- **Positive:** No connection pool exhaustion during development; single import pattern for all server code.
-- **Positive:** `server-only` guard prevents database credentials from leaking to the browser bundle.
-- **Negative:** The `globalThis` cast is a TypeScript escape hatch, but it's a well-established Next.js pattern and confined to one file.
+- **Positive:** Development no longer drains the connection pool, and every
+  server module imports the client the same way.
+- **Positive:** The `server-only` guard keeps database credentials out of the
+  browser bundle.
+- **Negative:** Casting `globalThis` is a TypeScript escape hatch. It is a
+  common Next.js workaround, and it lives in exactly one file.
