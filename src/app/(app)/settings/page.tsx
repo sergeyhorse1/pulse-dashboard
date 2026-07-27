@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { users } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { ACCENT_COOKIE, parseAccent } from "@/lib/settings/appearance";
+import { ACCENT_COOKIE, parseAccent } from "@/features/settings/appearance";
 import {
   Card,
   CardContent,
@@ -13,8 +13,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ProfileForm } from "@/components/settings/profile-form";
-import { AppearanceForm } from "@/components/settings/appearance-form";
+import { ProfileForm } from "@/features/settings/profile-form";
+import { AppearanceForm } from "@/features/settings/appearance-form";
 
 export default async function SettingsPage() {
   const session = await auth();

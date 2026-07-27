@@ -9,8 +9,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isDemoReadOnly } from "@/lib/demo";
 import { env } from "@/lib/env";
-import { ACCENT_COOKIE, accentSchema } from "@/lib/settings/appearance";
-import { profileSchema } from "@/lib/settings/profile";
+import { ACCENT_COOKIE, accentSchema } from "./appearance";
+import { profileSchema } from "./profile";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import "./globals.css";
 
 import { ThemeProvider } from "@/components/theme-provider";
-import { ACCENT_COOKIE, parseAccent } from "@/lib/settings/appearance";
+import { ACCENT_COOKIE, parseAccent } from "@/features/settings/appearance";
 
 const geist = Geist({
   subsets: ["latin"],

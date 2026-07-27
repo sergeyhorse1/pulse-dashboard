@@ -10,14 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useMounted } from "@/hooks/use-mounted";
 import { cn } from "@/lib/utils";
-import { updateAccent } from "@/lib/actions/settings";
+import { updateAccent } from "./actions";
 import {
   ACCENTS,
   ACCENT_META,
   THEMES,
   THEME_META,
   type Accent,
-} from "@/lib/settings/appearance";
+} from "./appearance";
 
 type Props = {
   activeAccent: Accent;

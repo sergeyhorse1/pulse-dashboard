@@ -8,7 +8,7 @@ import {
   THEME_META,
   accentSchema,
   parseAccent,
-} from "@/lib/settings/appearance";
+} from "./appearance";
 
 describe("parseAccent — недоверенный ввод из cookie", () => {
   it.each(ACCENTS)("известный акцент %s проходит как есть", (accent) => {

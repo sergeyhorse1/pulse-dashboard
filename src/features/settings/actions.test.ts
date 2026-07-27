@@ -87,7 +87,7 @@ vi.mock("@/lib/db", () => ({
   db: new Proxy({}, { get: (_t, prop) => (fakeDb as any)[prop] }),
 }));
 
-import { updateAccent, updateProfile } from "@/lib/actions/settings";
+import { updateAccent, updateProfile } from "./actions";
 import { DEMO_EMAIL } from "@/lib/demo";
 
 beforeEach(() => {

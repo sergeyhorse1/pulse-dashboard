@@ -9,8 +9,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { updateProfile } from "@/lib/actions/settings";
-import { profileSchema, type ProfileInput } from "@/lib/settings/profile";
+import { updateProfile } from "./actions";
+import { profileSchema, type ProfileInput } from "./profile";
 
 type Props = {
   defaultName: string;
