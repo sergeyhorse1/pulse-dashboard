@@ -1,4 +1,4 @@
-import type { Metric, Provider } from "@/lib/sync/types";
+import type { Metric, Provider } from "@/types/snapshot";
 import { decimalToMinorUnits, minorUnitsToDecimal } from "@/lib/money";
 
 export type MetricKind = "money" | "count";

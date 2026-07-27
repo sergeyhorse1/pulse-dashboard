@@ -44,7 +44,7 @@ vi.mock("@/lib/env", () => ({
 
 // Connect эмитит connection.created — шину событий в юнитах глушим.
 const sendEvent = vi.fn();
-vi.mock("@/inngest/client", () => ({
+vi.mock("@/lib/inngest", () => ({
   inngest: { send: (...args: unknown[]) => sendEvent(...args) },
   connectionCreated: { event: "pulse/connection.created" },
   syncRequested: { event: "pulse/sync.requested" },

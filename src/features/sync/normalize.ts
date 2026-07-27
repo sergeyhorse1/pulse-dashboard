@@ -1,7 +1,7 @@
 import { unixSecondsToDateBucket } from "@/lib/date-bucket";
 import { minorUnitsToDecimal } from "@/lib/money";
 
-import type { SnapshotInput } from "./types";
+import type { SnapshotInput } from "@/types/snapshot";
 
 function asFiniteInt(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) && Number.isInteger(v)

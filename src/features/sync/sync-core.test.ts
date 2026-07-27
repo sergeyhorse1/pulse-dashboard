@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SyncRunResult } from "@/lib/sync/snapshots";
+import type { SyncRunResult } from "./snapshots";
 
 // Границы синка мокаем; тестируем оркестрацию (порядок шагов, аудит, ретрай).
 const nangoProxy = vi.fn();
@@ -10,7 +10,7 @@ vi.mock("@/lib/nango", () => ({
 
 const upsertSnapshots = vi.fn();
 const recordedRuns: SyncRunResult[] = [];
-vi.mock("@/lib/sync/snapshots", () => ({
+vi.mock("./snapshots", () => ({
   upsertSnapshots: (...a: unknown[]) => upsertSnapshots(...a),
   recordSyncRun: (run: SyncRunResult) => {
     recordedRuns.push(run);

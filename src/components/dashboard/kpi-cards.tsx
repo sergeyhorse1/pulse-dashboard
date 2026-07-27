@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { Metric } from "@/lib/sync/types";
+import type { Metric } from "@/types/snapshot";
 import {
   formatKpiDelta,
   formatKpiValue,

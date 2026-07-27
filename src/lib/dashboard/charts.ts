@@ -1,4 +1,4 @@
-import type { Provider } from "@/lib/sync/types";
+import type { Provider } from "@/types/snapshot";
 import { PROVIDER_META } from "@/lib/providers";
 import { decimalToMinorUnits, minorUnitsToDecimal } from "@/lib/money";
 import type { SnapshotRow } from "@/lib/dashboard/kpi";

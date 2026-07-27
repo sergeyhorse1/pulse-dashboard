@@ -1,4 +1,4 @@
-import type { Metric } from "@/lib/sync/types";
+import type { Metric } from "@/types/snapshot";
 import { computeKpi, type Kpi, type SnapshotRow } from "@/lib/dashboard/kpi";
 import {
   revenueByDay,

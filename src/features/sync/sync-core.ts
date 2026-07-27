@@ -13,10 +13,10 @@ import {
   type NpmDownloadRange,
   type StripeCharge,
   type StripeSubscription,
-} from "@/lib/sync/normalize";
-import { collectCursorPages, collectOffsetPages } from "@/lib/sync/paginate";
-import { recordSyncRun, upsertSnapshots } from "@/lib/sync/snapshots";
-import type { Provider, SnapshotInput } from "@/lib/sync/types";
+} from "./normalize";
+import { collectCursorPages, collectOffsetPages } from "./paginate";
+import { recordSyncRun, upsertSnapshots } from "./snapshots";
+import type { Provider, SnapshotInput } from "@/types/snapshot";
 
 export type StepLike = {
   run<T>(id: string, fn: () => Promise<T>): Promise<T>;

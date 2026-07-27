@@ -1,7 +1,7 @@
 import { Inngest, eventType } from "inngest";
 import { z } from "zod";
 
-import { PROVIDERS } from "@/lib/providers";
+import { PROVIDERS } from "./providers";
 
 const providerSchema = z.enum(PROVIDERS);
 

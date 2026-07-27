@@ -5,7 +5,7 @@ import {
   normalizeNpmDownloads,
   normalizeStripeCharges,
   normalizeStripeMrr,
-} from "@/lib/sync/normalize";
+} from "./normalize";
 
 const USER = "user-1";
 

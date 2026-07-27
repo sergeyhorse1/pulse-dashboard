@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { metricSnapshots, syncRuns } from "@/db/schema";
 
-import type { SnapshotInput } from "./types";
+import type { SnapshotInput } from "@/types/snapshot";
 
 // Fake-db с реальным моделированием UNIQUE-таргета, чтобы idempotency-disproof
 // был настоящим: onConflictDoUpdate дедупит по target-ключу; уберёшь его —

@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 import { connections } from "@/db/schema";
-import { connectionCreated, inngest, syncRequested } from "@/inngest/client";
+import { connectionCreated, inngest, syncRequested } from "@/lib/inngest";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isDemoReadOnly } from "@/lib/demo";

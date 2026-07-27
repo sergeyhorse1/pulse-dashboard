@@ -4,9 +4,9 @@ import { connections, users } from "@/db/schema";
 import { db } from "@/lib/db";
 import { isDemoReadOnly } from "@/lib/demo";
 import { env } from "@/lib/env";
-import type { Provider } from "@/lib/sync/types";
+import type { Provider } from "@/types/snapshot";
 
-import { connectionCreated, inngest, syncRequested } from "./client";
+import { connectionCreated, inngest, syncRequested } from "@/lib/inngest";
 import { runProviderSync, type StepLike } from "./sync-core";
 
 // Срезаем генерики step.run до StepLike: шаги и так возвращают чистый JSON, зато ядро можно подменить фейком в тестах.
