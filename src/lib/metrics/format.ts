@@ -2,9 +2,6 @@ import { METRIC_KIND } from "@/lib/dashboard/kpi";
 import type { Provider } from "@/lib/providers";
 import type { MetricName } from "@/lib/search-params";
 
-// Клиент-safe: только type-import'ы + чистые данные, никакого drizzle/schema в
-// бандле (те же соображения, что и с плоским PROVIDERS в search-params.ts).
-
 export const PROVIDER_LABEL: Record<Provider, string> = {
   stripe: "Stripe",
   gumroad: "Gumroad",
@@ -32,9 +29,6 @@ function group(intDigits: string): string {
   return intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-// numeric(20,2)-строка из БД → человекочитаемое значение. Деньги: символ валюты
-// + 2 знака; счётчики (stars/downloads): целое с группировкой. Форматируем на
-// СТРОКЕ (без Number/float — крупные суммы не дрейфят).
 export function formatMetricValue(
   metric: MetricName,
   value: string,

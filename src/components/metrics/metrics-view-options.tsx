@@ -15,8 +15,6 @@ import {
 import type { MetricRow } from "@/lib/actions/metrics";
 import { COLUMN_LABELS } from "@/components/metrics/columns";
 
-// Видимость колонок: тумблим через table.toggleVisibility — persist в localStorage
-// делает контролируемый onColumnVisibilityChange в самой таблице.
 export function MetricsViewOptions({ table }: { table: Table<MetricRow> }) {
   const columns = table.getAllColumns().filter((c) => c.getCanHide());
 

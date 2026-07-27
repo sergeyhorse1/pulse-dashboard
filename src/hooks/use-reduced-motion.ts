@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-// prefers-reduced-motion как SSR-safe стор (без setState-in-effect, как use-mobile).
-// Декоративная анимация чартов (recharts mount) отключается при reduce.
 const QUERY = "(prefers-reduced-motion: reduce)";
 
 function subscribe(callback: () => void): () => void {

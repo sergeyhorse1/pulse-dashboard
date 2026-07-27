@@ -1,17 +1,12 @@
-// Разрешение периода дашборда из URL-параметров (ADR-004). Всё в UTC-днях,
-// чтобы совпадать с дата-бакетом снапшотов (см. date-bucket.ts). Период плюс
-// РАВНЫЙ предыдущий период (для delta KPI) считаются здесь единой чистой
-// функцией — иначе легко получить рассинхрон длины окна между KPI и графиком.
-
 const DAY_MS = 86_400_000;
 const DEFAULT_DAYS = 30;
 
 export type Period = {
-  from: string; // YYYY-MM-DD (UTC), включительно
-  to: string; // YYYY-MM-DD (UTC), включительно
-  prevFrom: string; // начало предыдущего окна той же длины
-  prevTo: string; // конец предыдущего окна (день перед from)
-  days: number; // длина окна в днях
+  from: string;
+  to: string;
+  prevFrom: string;
+  prevTo: string;
+  days: number;
 };
 
 function parseUtc(day: string): number {
@@ -23,9 +18,6 @@ function toDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-// from/to уже провалидированы searchParams-схемой (YYYY-MM-DD | undefined).
-// Недостающую границу достраиваем дефолтом; перевёрнутый диапазон (from>to)
-// разворачиваем, а не роняем — вход из URL недоверенный.
 export function resolvePeriod(
   params: { from?: string; to?: string },
   now: Date,
@@ -48,6 +40,7 @@ export function resolvePeriod(
     toMs = fromMs + (DEFAULT_DAYS - 1) * DAY_MS;
   }
 
+  // Диапазон из URL приходит недоверенным, поэтому перевёрнутый разворачиваем, а не роняем страницу.
   if ((fromMs as number) > (toMs as number)) {
     [fromMs, toMs] = [toMs, fromMs];
   }
@@ -65,7 +58,6 @@ export function resolvePeriod(
   };
 }
 
-// Список UTC-дней [from; to] включительно — ось X area-графика (пропуски → 0).
 export function enumerateDays(from: string, to: string): string[] {
   const out: string[] = [];
   let cursor = parseUtc(from);

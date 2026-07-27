@@ -23,10 +23,6 @@ export type SessionResult =
 
 const CONNECTIONS_PATH = "/connections";
 
-// Минтит Connect session token для текущего юзера: фронт открывает OAuth-попап
-// не с public key, а с этим токеном. Скоуп — session user.id, поэтому чужой
-// connect не смайнтить. provider приходит от клиента (недоверенный) → валидируем
-// через requireSession, затем скоупим сессию на его интеграцию (одна в пикере).
 export async function startConnectSession(
   rawProvider: unknown,
 ): Promise<SessionResult> {
@@ -36,8 +32,6 @@ export async function startConnectSession(
   return { ok: true, token };
 }
 
-// Общий гейт: middleware НЕ покрывает server actions — каждый экшн сам
-// зовёт auth() и валидирует недоверенный provider ДО любой записи в БД.
 async function requireSession(
   rawProvider: unknown,
 ): Promise<
@@ -49,7 +43,7 @@ async function requireSession(
   if (!userId) {
     return { ok: false, error: "You need to be signed in." };
   }
-  // Гейт держим здесь, а не в каждом экшне: новый мутирующий экшн подхватит его через requireSession.
+  // Гейт держим тут, а не в каждом экшне: новый мутирующий экшн подхватит его сам.
   if (
     isDemoReadOnly({
       allowPublicDemo: env.ALLOW_PUBLIC_DEMO,
@@ -64,12 +58,6 @@ async function requireSession(
   return { ok: true, userId, provider: rawProvider };
 }
 
-// Connect + reconnect: после события connect из Connect UI клиент передаёт
-// РЕАЛЬНЫЙ connectionId, который Nango присвоил (session-token флоу запрещает клиенту
-// задавать его сам). Т.к. id приходит от клиента, ОБЯЗАН ownership-verify на
-// сервере: end_user connection'а должен совпасть с session userId — иначе клиент
-// подсунул бы чужой id и читал чужие данные. Upsert по (userId, provider) —
-// повторный connect обновляет строку (в т.ч. status→active при reconnect), не дублит.
 export async function connectProvider(
   rawProvider: unknown,
   rawConnectionId: unknown,
@@ -83,9 +71,7 @@ export async function connectProvider(
   }
   const nangoConnectionId = rawConnectionId;
 
-  // Ownership-verify (fail-closed): id недоверенный, поэтому спрашиваем Nango,
-  // кому принадлежит connection. Ошибка запроса или несовпадение владельца →
-  // отказ БЕЗ единой записи в БД. Проверку не логируем детально.
+  // connectionId пришёл от клиента, поэтому спрашиваем Nango, чей он: осечка запроса или чужой владелец дают отказ без единой записи в БД.
   let ownerId: string | null;
   try {
     ownerId = await getNangoConnectionOwner(provider, nangoConnectionId);
@@ -96,9 +82,6 @@ export async function connectProvider(
     return { ok: false, error: "This connection could not be verified." };
   }
 
-  // Уже активная connection → это избыточный повтор connect: не гоняем 90-дневный
-  // бэкфилл заново (лишний удар по rate-limit провайдера). Бэкфилл нужен только на
-  // первое подключение или реконнект из disconnected/error.
   const existing = await db
     .select({ status: connections.status })
     .from(connections)
@@ -116,16 +99,13 @@ export async function connectProvider(
     });
 
   if (needsBackfill) {
-    // Начальный бэкфилл 90 дней (backfill-функция Inngest). Событие — единственный
-    // вход в воронку синка; connectionId сервер вывел сам. Сбой шины не валит
-    // connect (строка уже active): бэкфилл — best-effort, cron потом подхватит.
     try {
       await inngest.send({
         name: connectionCreated.event,
         data: { userId, provider },
       });
     } catch {
-      // проглатываем: connection записан, синк догонит по расписанию
+      // connection уже записан, бэкфилл догонит крон
     }
   }
 
@@ -133,12 +113,6 @@ export async function connectProvider(
   return { ok: true };
 }
 
-// Manual sync: кнопка в UI эмитит то же событие sync.requested, что и cron —
-// единая воронка (runProviderSync с тем же троттлингом/concurrency/ретраями),
-// НЕ отдельный force-путь мимо них. Скоуп по userId+provider: синк можно
-// запросить ТОЛЬКО для СВОЕЙ активной connection (чужую/несуществующую/
-// disconnected — нельзя). Emit best-effort: сбой шины возвращаем ошибкой, но не
-// роняем — connection не тронут.
 export async function requestSync(
   rawProvider: unknown,
 ): Promise<ActionResult> {
@@ -168,9 +142,6 @@ export async function requestSync(
   return { ok: true };
 }
 
-// Disconnect: помечаем status 'disconnected'. WHERE скоупим по userId (ownership) —
-// юзер А не может тронуть connection юзера Б. Отзыв на стороне Nango — best-effort,
-// его сетевая/провайдерская ошибка не должна ронять экшн.
 export async function disconnectProvider(
   rawProvider: unknown,
 ): Promise<ActionResult> {
@@ -191,12 +162,9 @@ export async function disconnectProvider(
   }
 
   try {
-    // Отзываем на стороне Nango по СОХРАНЁННОМУ id (реальный, присвоенный Nango),
-    // не по вычислению — deterministic-схемы больше нет.
     await deleteNangoConnection(provider, updated[0].nangoConnectionId);
   } catch {
-    // Nango уже мог удалить/не иметь connection — статус в нашей БД (источник
-    // правды для UI) уже 'disconnected', этого достаточно. Токены не логируем.
+    // у Nango этой connection могло уже не быть, а для UI источником правды всё равно служит наш статус
   }
 
   revalidatePath(CONNECTIONS_PATH);

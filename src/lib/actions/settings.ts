@@ -14,10 +14,6 @@ import { profileSchema } from "@/lib/settings/profile";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-// middleware НЕ покрывает server actions — каждый экшн сам зовёт auth() и скоупит
-// запись по session userId (юзер не правит чужой профиль). Валидация zod ПОВТОРНО
-// на сервере: клиентскую проверку (@hookform/resolvers) можно обойти, поэтому
-// сервер сам отбивает пустое/слишком длинное имя ДО записи.
 export async function updateProfile(raw: unknown): Promise<ActionResult> {
   const session = await auth();
   const userId = session?.user?.id;
@@ -51,11 +47,8 @@ export async function updateProfile(raw: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
-const ACCENT_MAX_AGE = 60 * 60 * 24 * 365; // год
+const ACCENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
-// Акцент — appearance-настройка, живёт в cookie (не в БД): применяется на
-// <html data-accent> в корневом layout при следующем рендере. auth() всё равно
-// зовём — любая action-поверхность сама себя гейтит, — значение валидируем.
 export async function updateAccent(raw: unknown): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id) {
@@ -70,11 +63,11 @@ export async function updateAccent(raw: unknown): Promise<ActionResult> {
   const store = await cookies();
   store.set(ACCENT_COOKIE, parsed.data, {
     path: "/",
-    maxAge: ACCENT_MAX_AGE,
+    maxAge: ACCENT_MAX_AGE_SECONDS,
     sameSite: "lax",
   });
 
-  // Перерендерить весь layout — data-accent читается там.
+  // Скоуп layout, а не страницы: data-accent читается в корневом layout.
   revalidatePath("/", "layout");
   return { ok: true };
 }

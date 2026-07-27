@@ -33,7 +33,6 @@ export function ProfileForm({ defaultName, email }: Props) {
         toast.error(res.error);
         return;
       }
-      // Сброс dirty к сохранённому значению — форма перестаёт считаться изменённой.
       form.reset(values);
       toast.success("Profile saved");
       router.refresh();

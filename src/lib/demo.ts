@@ -6,8 +6,7 @@ type DemoLoginContext = {
   allowPublicDemo: boolean;
 };
 
-// Чистое ядро guard'а — без env/db, чтобы юнит-тест гонял все комбинации без бута Auth.js/env.
-// Инвариант: в prod shortcut открывает ТОЛЬКО allowPublicDemo; demoLoginEnabled там бессилен.
+// В проде shortcut открывает только allowPublicDemo, demoLoginEnabled там бессилен.
 export function isDemoLoginAllowed(context: DemoLoginContext): boolean {
   if (context.allowPublicDemo) {
     return true;

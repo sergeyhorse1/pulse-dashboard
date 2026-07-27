@@ -1,8 +1,6 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Геометрия совпадает с dashboard/page.tsx (та же сетка карточек/чартов) —
-// подмена скелета реальным контентом не двигает layout (CLS≈0).
 function KpiCardSkeleton() {
   return (
     <Card>

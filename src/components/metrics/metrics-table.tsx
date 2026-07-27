@@ -38,10 +38,6 @@ import { MetricsFilters } from "@/components/metrics/metrics-filters";
 import { MetricsViewOptions } from "@/components/metrics/metrics-view-options";
 import { MetricsPagination } from "@/components/metrics/metrics-pagination";
 
-// Drawer нужен только по клику строки — грузим его (и Tanstack Query внутри) лениво,
-// вне initial-бандла. Таблица server-driven: данные приходят пропом от Server
-// Component, URL-навигация перерендеривает страницу (никакого клиентского fetch
-// на критическом пути → лёгкий LCP).
 const MetricDetailSheet = dynamic(
   () =>
     import("@/components/metrics/metric-detail-sheet").then(

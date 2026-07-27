@@ -25,9 +25,7 @@ const METRIC_LABEL: Record<Metric, string> = {
   followers: "Followers",
 };
 
-// delta-цвет на card: emphasis-токены (контраст ≥4.5 обе темы, верифицирован
-// вычислением — axe даёт incomplete на oklch). Направление несёт и цвет, и
-// иконка, и знак — не только цвет (1.4.1).
+// Направление дельты дублируем иконкой и знаком: одним цветом его показывать нельзя (WCAG 1.4.1).
 const DIRECTION_CLASS: Record<Direction, string> = {
   up: "text-success-emphasis",
   down: "text-destructive-emphasis",

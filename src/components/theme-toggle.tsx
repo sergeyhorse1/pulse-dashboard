@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Иконки свапаются чисто на CSS по классу .dark → нет hydration mismatch (не нужен mounted-guard).
+// mounted-guard тут не нужен: иконки свапаются на чистом CSS по классу .dark, гидрация ничего не ломает.
 export function ThemeToggle() {
   const { setTheme } = useTheme();
 

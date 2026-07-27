@@ -1,12 +1,6 @@
 import { z } from "zod";
 
-// URL-state дашборда (ADR-004): единственный источник — searchParams, не useState.
-// searchParams = НЕДОВЕРЕННЫЙ ВВОД: битый/лишний/типо-битый ключ → безопасный дефолт,
-// НИКОГДА не краш и не 500. Безопасность держится на .catch/.default per-field —
-// parse() не бросает. Ослабление схемы (убрать .catch) обязано ронять hostile-тесты.
-
-// Источник истины по значениям — pgEnum в src/db/schema.ts; дублируем плоско,
-// чтобы не тянуть drizzle в клиентский бандл URL-хелперов.
+// Значения дублируют pgEnum из db/schema.ts плоским списком, чтобы не тянуть drizzle в клиентский бандл.
 export const PROVIDERS = [
   "stripe",
   "gumroad",
@@ -16,8 +10,6 @@ export const PROVIDERS = [
 ] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
-// Источник истины — metricEnum в src/db/schema.ts; дублируем плоско (та же
-// причина, что и с PROVIDERS: не тянуть drizzle в клиентский бандл).
 export const METRICS = [
   "mrr",
   "revenue",
@@ -34,15 +26,10 @@ const SORT_ORDERS = ["asc", "desc"] as const;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SEARCH_MAX = 100;
 
-// pageSize: набор для UI-селекта + жёсткий потолок. Недоверенный ввод сверх
-// потолка КЛАМПИТСЯ к нему (не 500, не безлимитная выборка), а мусор/недобор
-// падает в дефолт. Это второй рубеж manual-mode: даже если клиент попросит
-// pageSize=99999, сервер отдаёт максимум PAGE_SIZE_MAX строк.
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 25;
 const PAGE_SIZE_MAX = 100;
 
-// Next 16 отдаёт значение как string | string[] | undefined (повтор ключа → массив).
 type RawParams = Record<string, string | string[] | undefined>;
 
 function first(value: string | string[] | undefined): string | undefined {
@@ -94,9 +81,7 @@ const sort = z.enum(SORT_FIELDS).catch("date");
 const order = z.enum(SORT_ORDERS).catch("desc");
 const page = z.coerce.number().int().min(1).max(100_000).catch(1);
 
-// min(1) отбивает 0/отрицательные в дефолт; catch — мусор; transform клампит
-// сверху к потолку. Порядок важен: клампим ПОСЛЕ catch, чтобы 99999 стал 100,
-// а не дефолтом.
+// Клампим ПОСЛЕ catch, иначе pageSize=99999 упал бы в дефолт вместо потолка.
 const pageSize = z.coerce
   .number()
   .int()
@@ -127,7 +112,6 @@ export const DASHBOARD_DEFAULTS: DashboardParams = {
 };
 
 export function parseDashboardParams(raw: RawParams): DashboardParams {
-  // Схема с per-field .catch не бросает — .parse безопасен на любом вводе.
   return dashboardSchema.parse({
     from: first(raw.from),
     to: first(raw.to),
@@ -139,7 +123,6 @@ export function parseDashboardParams(raw: RawParams): DashboardParams {
   });
 }
 
-// Каноничный URL: пишем только не-дефолтные значения, чтобы ссылки были чистыми.
 export function dashboardParamsToSearchParams(
   params: Partial<DashboardParams>,
 ): URLSearchParams {
@@ -155,11 +138,6 @@ export function dashboardParamsToSearchParams(
   if (params.page && params.page > 1) sp.set("page", String(params.page));
   return sp;
 }
-
-// ─── MetricsTable URL-state (ADR-004) ───────────────────────────────────
-// Тот же контракт недоверенного ввода, что и у дашборда: битый page/pageSize/
-// sort/фильтры → безопасный дефолт (pageSize к потолку), не 500. parse() не
-// бросает. Sort по умолчанию date/desc — свежие снапшоты сверху.
 
 const metricsSchema = z.object({
   from: isoDate,

@@ -6,8 +6,6 @@ import { buttonVariants } from "@/components/ui/button";
 
 type EmptyStateAction = { label: string; href: string };
 
-// Информативное пустое состояние: иконка + заголовок + пояснение + опц. CTA.
-// Иконка декоративна (aria-hidden) — смысл несёт текст.
 export function EmptyState({
   icon: Icon,
   title,

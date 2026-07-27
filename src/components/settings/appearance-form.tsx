@@ -48,8 +48,7 @@ export function AppearanceForm({ activeAccent }: Props) {
         <Label>Theme</Label>
         <div className="flex flex-wrap gap-2">
           {THEMES.map((choice) => {
-            // До гидрации активную тему не знаем (next-themes читает клиент) —
-            // не подсвечиваем, иначе hydration mismatch.
+            // До гидрации активную тему знает только клиент, поэтому не подсвечиваем: иначе hydration mismatch.
             const active = mounted && theme === choice;
             return (
               <Button

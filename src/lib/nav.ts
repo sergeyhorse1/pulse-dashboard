@@ -12,7 +12,6 @@ export type NavItem = {
   icon: LucideIcon;
 };
 
-// Единый источник навигации: sidebar и command palette читают отсюда.
 export const navItems: NavItem[] = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { title: "Metrics", href: "/metrics", icon: Table2 },
@@ -20,7 +19,6 @@ export const navItems: NavItem[] = [
   { title: "Settings", href: "/settings", icon: Settings },
 ];
 
-// Активна ли ссылка для текущего pathname (точное совпадение или вложенный сегмент).
 export function isNavItemActive(href: string, pathname: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }

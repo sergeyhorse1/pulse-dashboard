@@ -5,7 +5,6 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Геометрия совпадает с settings/page.tsx (две карточки-формы) — CLS≈0.
 function FormCardSkeleton({ rows }: { rows: number }) {
   return (
     <Card>

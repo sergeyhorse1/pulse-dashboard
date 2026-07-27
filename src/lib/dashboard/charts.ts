@@ -3,11 +3,6 @@ import { PROVIDER_META } from "@/lib/providers";
 import { decimalToMinorUnits, minorUnitsToDecimal } from "@/lib/money";
 import type { SnapshotRow } from "@/lib/dashboard/kpi";
 
-// Шейпинг рядов для графиков — чистые функции. Деньги считаем в minor units
-// (BigInt, per-currency), в number конвертируем ТОЛЬКО на выходе для отрисовки
-// (display-слой, значения ограничены — потеря точности невозможна на реальных
-// суммах). Валюты не смешиваем: берём доминирующую и рисуем один её ряд.
-
 function dominantRevenueCurrency(rows: readonly SnapshotRow[]): string | null {
   const sums = new Map<string | null, bigint>();
   for (const row of rows) {
@@ -35,8 +30,6 @@ const minorToNumber = (minor: bigint): number =>
 
 export type RevenuePoint = { date: string; revenue: number };
 
-// Дневная выручка по всему окну: каждая дата присутствует (пропуски → 0),
-// чтобы area-график был непрерывным. Суммируем только доминирующую валюту.
 export function revenueByDay(
   rows: readonly SnapshotRow[],
   dates: readonly string[],
@@ -64,8 +57,6 @@ export type ProviderSlice = {
   fill: string;
 };
 
-// Разбивка выручки по провайдерам за период (донат). Доминирующая валюта,
-// нулевые провайдеры отброшены. fill — из палитры chart-N (CSS-переменные).
 export function revenueByProvider(rows: readonly SnapshotRow[]): {
   currency: string | null;
   slices: ProviderSlice[];

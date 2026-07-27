@@ -10,7 +10,6 @@ import {
   formatMetricValue,
 } from "@/lib/metrics/format";
 
-// YYYY-MM-DD → "Jun 12, 2026" без TZ-сдвига (день трактуем как календарный).
 function formatDate(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
@@ -21,10 +20,8 @@ function formatDate(day: string): string {
   });
 }
 
-// Какие столбцы сортируются на сервере (PLAN: только date/value).
 export const SORTABLE = new Set(["date", "value"]);
 
-// Подписи для меню видимости колонок.
 export const COLUMN_LABELS: Record<string, string> = {
   date: "Date",
   provider: "Provider",

@@ -1,8 +1,6 @@
 import { PROVIDERS } from "@/lib/providers";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Геометрия повторяет connections/page.tsx + ProviderConnections (список из
-// одной строки на провайдера) — без layout shift на подмене.
 export default function ConnectionsLoading() {
   return (
     <div className="p-6">

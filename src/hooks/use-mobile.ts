@@ -8,7 +8,6 @@ function subscribe(callback: () => void) {
   return () => mql.removeEventListener("change", callback)
 }
 
-// useSyncExternalStore: SSR-safe (server snapshot = false), без setState-in-effect.
 export function useIsMobile() {
   return React.useSyncExternalStore(
     subscribe,

@@ -40,7 +40,6 @@ function readRecent(): string[] {
     const raw = window.localStorage.getItem(RECENT_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
-    // localStorage — недоверенный ввод: держим только известные href.
     return parsed
       .filter((h): h is string => typeof h === "string")
       .filter((h) => navItems.some((item) => item.href === h))
@@ -57,9 +56,7 @@ export function CommandMenu({ children }: { children: React.ReactNode }) {
   const [search, setSearch] = React.useState("");
   const [recent, setRecent] = React.useState<string[]>([]);
 
-  // always-mounted overlay — транзиентный стейт (поиск) сбрасываем ровно на
-  // переходе open→close, recent перечитываем на close→open. Через onOpenChange, а не
-  // useEffect — иначе reopen показывает несвежий ввод и eslint ловит setState-in-effect.
+  // Оверлей смонтирован всегда, поэтому поиск чистим в onOpenChange, а не эффектом: иначе на reopen всплывает прошлый ввод.
   const handleOpenChange = React.useCallback((next: boolean) => {
     setOpen(next);
     if (next) {
@@ -69,7 +66,6 @@ export function CommandMenu({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Хоткей ⌘K / Ctrl+K. open в deps → замыкание видит актуальное значение (без ref).
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
@@ -90,7 +86,7 @@ export function CommandMenu({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
     } catch {
-      // приватный режим/квота — recent не критичен, молча игнорируем
+      // приватный режим или квота, recent тут не критичен
     }
   }, []);
 
@@ -136,9 +132,8 @@ export function CommandMenu({ children }: { children: React.ReactNode }) {
               <>
                 <CommandGroup heading="Recent">
                   {recentItems.map((item) => (
+                    // Префикс в value обязателен: с одинаковым value cmdk подсвечивает и recent-дубль, и основной пункт.
                     <CommandItem
-                      // неймспейсим value, иначе recent-дубль делит value
-                      // с основным пунктом → двойная aria-selected подсветка.
                       key={`recent:${item.href}`}
                       value={`recent:${item.href}`}
                       onSelect={() => runCommand(() => navigate(item.href))}

@@ -4,8 +4,6 @@ import * as React from "react";
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-// Тосты наследуют тему next-themes и наши surface-токены (popover) → контраст
-// текста на тосте держится провалидированной парой popover-foreground/popover.
 export function Toaster(props: ToasterProps) {
   const { theme = "system" } = useTheme();
 

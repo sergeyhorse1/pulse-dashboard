@@ -16,7 +16,6 @@ const chartConfig = {
   revenue: { label: "Revenue", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
-// YYYY-MM-DD → "Jul 3" в UTC (без TZ-сдвига дня).
 function formatDay(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {

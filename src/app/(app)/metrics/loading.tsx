@@ -1,7 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Геометрия совпадает с metrics/page.tsx + MetricsTable (тулбар, бордер-таблица,
-// пагинация) — реальный контент садится на то же место без сдвига.
 export default function MetricsLoading() {
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">

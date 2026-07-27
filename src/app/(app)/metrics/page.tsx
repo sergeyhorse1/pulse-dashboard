@@ -11,15 +11,9 @@ export default async function MetricsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  // Гейт на уровне страницы: middleware не покрывает server actions, но и сама
-  // страница не полагается только на layout — сверяет сессию до рендера.
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
-  // Таблица server-driven: рендерим данные текущей страницы сразу на сервере
-  // (LCP не ждёт клиентский fetch). Навигация по фильтрам/сортировке меняет URL →
-  // этот Server Component перерисовывается с новой выборкой. Клиентский Tanstack
-  // Query используется лениво только в drawer'е (детали sync_run по клику строки).
   const raw = await searchParams;
   const flat: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) {

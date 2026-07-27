@@ -15,9 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDeferredMount } from "@/hooks/use-deferred-mount";
 import type { ProviderSlice, RevenuePoint } from "@/lib/dashboard/charts";
 
-// Recharts тяжёл (Lighthouse-бюджет): грузим чарты ленивым чанком, БЕЗ SSR,
-// чтобы не гидрировать весь дашборд. До монтирования — skeleton (нет layout
-// shift). ssr:false допустим только в client-компоненте (Next 16).
+// Файл держим клиентским ради ssr:false ниже: в Next 16 серверный компонент такой dynamic не примет.
 const chartFallback = <Skeleton className="h-64 w-full" />;
 
 const RevenueAreaChart = dynamic(() => import("./revenue-area-chart"), {
@@ -58,7 +56,6 @@ export function DashboardCharts({
 }) {
   const hasRevenue = revenueSeries.series.some((p) => p.revenue > 0);
   const hasBreakdown = providerBreakdown.slices.length > 0;
-  // recharts монтируется после первого paint (idle) — вне критпути LCP.
   const chartsReady = useDeferredMount();
 
   return (

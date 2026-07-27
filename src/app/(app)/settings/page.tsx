@@ -17,8 +17,6 @@ import { ProfileForm } from "@/components/settings/profile-form";
 import { AppearanceForm } from "@/components/settings/appearance-form";
 
 export default async function SettingsPage() {
-  // middleware не покрывает server-страницы гарантированно на action-слое —
-  // страница сама зовёт auth() и скоупит выборку по своему userId.
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {

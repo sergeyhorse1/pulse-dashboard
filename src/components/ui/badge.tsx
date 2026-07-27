@@ -7,8 +7,6 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        // Нейтральный текст на muted-поверхности — контраст muted-fg/muted ≥4.5
-        // в обеих темах (проверено вычислением). Смысл несёт текст+дот, не цвет.
         default: "border-transparent bg-muted text-foreground",
         outline: "text-muted-foreground",
       },

@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-// Общий контракт профиля: одна и та же схема валидирует форму на клиенте
-// (@hookform/resolvers) И server action перед записью — сервер не доверяет
-// клиенту (клиент можно обойти). Имя тримится, не пустое, ограничено по длине.
 export const NAME_MAX = 60;
 
 export const profileSchema = z.object({

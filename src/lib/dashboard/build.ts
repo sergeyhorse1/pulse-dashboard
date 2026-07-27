@@ -8,10 +8,6 @@ import {
 } from "@/lib/dashboard/charts";
 import { enumerateDays, type Period } from "@/lib/dashboard/period";
 
-// Чистая свёртка снапшотов в модель дашборда — БЕЗ БД и server-only, чтобы
-// тестировать/мерить на фикстурах. IO (Drizzle) живёт в queries.ts.
-
-// KPI-карточки дашборда (PLAN): MRR, Revenue, Stars, Downloads.
 export const KPI_METRICS = [
   "mrr",
   "revenue",
@@ -26,8 +22,7 @@ export type DashboardData = {
   providerBreakdown: { currency: string | null; slices: ProviderSlice[] };
 };
 
-// Строки за [prevFrom; to] режем на текущий/предыдущий период по строке даты
-// (YYYY-MM-DD сравнивается лексикографически = хронологически).
+// Даты сравниваем строками: у YYYY-MM-DD лексикографический порядок совпадает с хронологическим.
 export function buildDashboard(
   rows: readonly SnapshotRow[],
   period: Period,

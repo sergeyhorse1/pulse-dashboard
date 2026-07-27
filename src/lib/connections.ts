@@ -3,7 +3,6 @@ import type { Provider } from "@/lib/providers";
 
 type DbStatus = (typeof connectionStatusEnum.enumValues)[number];
 
-// UI-статус = db-статус + факт наличия строки. 'none' — connection ещё нет.
 export type ConnectionStatus = "connected" | "disconnected" | "error" | "none";
 
 export type ConnectionView = {

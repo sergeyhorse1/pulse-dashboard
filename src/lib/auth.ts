@@ -14,7 +14,7 @@ import { db } from "@/lib/db";
 import { DEMO_EMAIL, assertDemoLoginAllowed } from "@/lib/demo";
 import { env } from "@/lib/env";
 
-// Связывает чистое ядро guard'а с рантаймом. NODE_ENV — режим сборки, читаем напрямую (как в db.ts).
+// NODE_ENV мимо zod-схемы env намеренно: это режим сборки, а не наша переменная (тот же приём в db.ts).
 function assertDemoLoginAllowedFromEnv(email: string): void {
   assertDemoLoginAllowed({
     email,
@@ -44,13 +44,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           subject: "Sign in to Pulse",
           react: MagicLinkEmail({ url }),
         });
-        // Ошибку не глотаем — иначе юзер думает, что письмо ушло. Токен/секрет не логируем.
         if (error) {
           throw new Error(`Failed to send magic link: ${error.name}`);
         }
       },
     }),
-    // Demo-shortcut без magic-link. Guard — в assertDemoLoginAllowed.
     Credentials({
       id: "demo",
       name: "Demo",

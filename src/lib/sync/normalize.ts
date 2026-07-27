@@ -3,14 +3,6 @@ import { minorUnitsToDecimal } from "@/lib/money";
 
 import type { SnapshotInput } from "./types";
 
-// Чистые нормализаторы: сырой ответ провайдера → строки metric_snapshots.
-// Никакого IO/токенов — только форма данных. Вход полу-доверенный (тело от
-// стороннего API): битые/лишние поля ПРОПУСКАЕМ, не роняем весь синк. Все
-// денежные метрики идут в minor units → decimal-строку одной воронкой (money.ts),
-// даты — через date-bucket (UTC-канон).
-
-// ─── Общие числовые гварды ───────────────────────────────────────────
-
 function asFiniteInt(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) && Number.isInteger(v)
     ? v
@@ -21,9 +13,7 @@ function asNonEmptyString(v: unknown): string | null {
   return typeof v === "string" && v.length > 0 ? v : null;
 }
 
-// Аккумулятор денег per (день, валюта) в minor units — BigInt, без float даже
-// в промежуточной сумме (единый инвариант money.ts, безопасно на крупных днях).
-type MoneyBucket = Map<string, bigint>; // ключ `${date}|${currency}`
+type MoneyBucket = Map<string, bigint>;
 
 function addMoney(
   bucket: MoneyBucket,
@@ -54,11 +44,6 @@ function moneyBucketToSnapshots(
   return rows;
 }
 
-// ─── Stripe ──────────────────────────────────────────────────────────
-
-// Форма charge от Stripe. amount — minor units (центы); created — unix-секунды.
-// Комиссию берём из раскрытого balance_transaction.fee (Stripe кладёт fee туда,
-// не на сам charge); поддерживаем и плоский fee как запасной вариант.
 export type StripeCharge = {
   amount?: unknown;
   currency?: unknown;
@@ -69,6 +54,7 @@ export type StripeCharge = {
   balance_transaction?: { fee?: unknown } | string | null;
 };
 
+// Stripe кладёт комиссию не на сам charge, а в раскрытый balance_transaction; плоский fee оставлен запасным.
 function chargeFee(c: StripeCharge): number {
   const flat = asFiniteInt(c.fee);
   if (flat !== null) return flat;
@@ -78,8 +64,6 @@ function chargeFee(c: StripeCharge): number {
   return 0;
 }
 
-// Валовая выручка и чистая (за вычетом комиссии) per день/валюта. Считаем только
-// оплаченные и не возвращённые платежи; смешения валют нет — currency в ключе.
 export function normalizeStripeCharges(
   charges: readonly StripeCharge[],
   userId: string,
@@ -106,7 +90,6 @@ export function normalizeStripeCharges(
   ];
 }
 
-// Активная подписка: позиции с ценой в minor units и интервалом биллинга.
 export type StripeSubscription = {
   status?: unknown;
   items?: unknown;
@@ -121,8 +104,6 @@ type StripeItem = {
   } | null;
 };
 
-// MRR как точечный снимок на asOfDate: нормализуем годовые подписки к месяцу
-// (÷12), суммируем per валюту. Только active/trialing.
 export function normalizeStripeMrr(
   subscriptions: readonly StripeSubscription[],
   userId: string,
@@ -153,11 +134,8 @@ export function normalizeStripeMrr(
   });
 }
 
-// ─── GitHub ──────────────────────────────────────────────────────────
-
 export type GithubRepo = { stargazers_count?: unknown };
 
-// Суммарные звёзды по подключённым репозиториям — точечный снимок на date.
 export function normalizeGithubStars(
   repos: readonly GithubRepo[],
   userId: string,
@@ -177,13 +155,9 @@ export function normalizeGithubStars(
   ];
 }
 
-// ─── npm ─────────────────────────────────────────────────────────────
-
 export type NpmDownloadPoint = { day?: unknown; downloads?: unknown };
 export type NpmDownloadRange = { downloads?: unknown };
 
-// Историческая серия загрузок (endpoint отдаёт per-day) → снапшот на каждый день.
-// day уже YYYY-MM-DD в UTC у npm — но пропускаем через регексп-гвард, а не доверяем.
 export function normalizeNpmDownloads(
   range: NpmDownloadRange,
   userId: string,

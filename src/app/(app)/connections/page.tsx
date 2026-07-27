@@ -10,7 +10,6 @@ import { PROVIDERS, PROVIDER_META } from "@/lib/providers";
 import { ProviderConnections } from "@/components/connections/provider-connections";
 
 export default async function ConnectionsPage() {
-  // middleware не покрывает server actions — страница сама зовёт auth().
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) {

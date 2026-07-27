@@ -5,11 +5,7 @@ import { SearchIcon } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 
-// Поиск с debounce 300мс: печатаем локально, в URL пишем спустя паузу (иначе
-// каждый символ = навигация + запрос). Внешнее значение (clear-filters,
-// назад/вперёд) подхватываем сравнением с предыдущим пропом в рендере —
-// санкционированный React-паттерн «подстройка стейта под проп» на state (не ref),
-// без setState-in-effect.
+// Внешнее значение (clear-filters, назад/вперёд) подхватываем сравнением с прошлым пропом прямо в рендере, без setState в эффекте.
 export function MetricsSearch({
   value,
   onCommit,

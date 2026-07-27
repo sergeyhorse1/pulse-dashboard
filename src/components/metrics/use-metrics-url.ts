@@ -13,10 +13,6 @@ import {
 
 type SortField = MetricsParams["sort"];
 
-// Единый источник состояния таблицы — URL searchParams (ADR-004), не useState.
-// Хук отдаёт распарсенные params (для UI), сырой строковый record (ключ запроса
-// и вход server action) и сеттеры, пишущие в URL. Смена фильтра/сортировки/
-// поиска сбрасывает page (иначе окажешься на несуществующей странице выборки).
 export function useMetricsUrl() {
   const router = useRouter();
   const pathname = usePathname();
@@ -43,13 +39,12 @@ export function useMetricsUrl() {
   function setSort(field: SortField) {
     const sp = next();
     if (params.sort === field) {
-      // тот же столбец → переключаем направление
       const order = params.order === "asc" ? "desc" : "asc";
       if (order === "desc") sp.delete("order");
       else sp.set("order", order);
     } else {
       sp.set("sort", field);
-      sp.delete("order"); // новый столбец → дефолтное desc
+      sp.delete("order");
     }
     if (field === "date") sp.delete("sort");
     sp.delete("page");

@@ -2,7 +2,7 @@ interface MagicLinkEmailProps {
   url: string;
 }
 
-// Inline-стили — почтовые клиенты не тянут внешний CSS. Рендерится через @react-email/render (resend SDK).
+// Стили только инлайном: почтовые клиенты внешний CSS не тянут.
 export function MagicLinkEmail({ url }: MagicLinkEmailProps) {
   return (
     <html lang="en">

@@ -20,12 +20,10 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  // Гейт на уровне страницы: не полагаемся только на middleware/layout.
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
   const params = parseDashboardParams(await searchParams);
-  // Считаем connection'ы параллельно с данными — не добавляем round-trip к TTFB.
   const [data, connRows] = await Promise.all([
     getDashboardData({ userId: session.user.id, params, now: new Date() }),
     db

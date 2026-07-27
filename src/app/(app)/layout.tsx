@@ -10,8 +10,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToasterMount } from "@/components/ui/toaster-mount";
 
-// Defense-in-depth: middleware гейтит (app)/*, но server actions/handlers оно НЕ покрывает.
-// Каждый защищённый слой сам зовёт auth() — эталонный порядок, переиспользуется дальше.
+// middleware гейтит (app)/*, но server actions и handlers идут мимо него, поэтому auth() зовёт каждый защищённый слой сам.
 export default async function AppLayout({
   children,
 }: {
@@ -22,7 +21,6 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  // Стартовое состояние sidebar из cookie — без FOUC свёрнутого/развёрнутого на SSR.
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
   const { name, email, image } = session.user;

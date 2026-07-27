@@ -18,25 +18,17 @@ import { collectCursorPages, collectOffsetPages } from "@/lib/sync/paginate";
 import { recordSyncRun, upsertSnapshots } from "@/lib/sync/snapshots";
 import type { Provider, SnapshotInput } from "@/lib/sync/types";
 
-// Минимальная форма step-тулзы Inngest, чтобы ядро было юнит-тестируемым:
-// в тесте передаём fake-step (просто вызывает fn), в проде — настоящий step.run,
-// который делает каждый шаг durable (ретраи не повторяют уже успешные шаги).
 export type StepLike = {
   run<T>(id: string, fn: () => Promise<T>): Promise<T>;
 };
 
 export type SyncMode = "incremental" | "backfill";
 
-// Инкрементальный синк перекрывает несколько последних суток (late-arriving
-// данные), бэкфилл — 90 дней. Перекрытие безопасно: upsert идемпотентен.
 const WINDOW_DAYS: Record<SyncMode, number> = {
   incremental: 3,
   backfill: 90,
 };
 
-// Единая воронка синка для ВСЕХ источников (cron, ручной триггер, бэкфилл):
-// fetch(Nango proxy) → нормализация → upsert → аудит. Никаких обходных путей
-// мимо неё. Каждый шаг durable через step.run.
 export async function runProviderSync(args: {
   userId: string;
   provider: Provider;
@@ -47,10 +39,6 @@ export async function runProviderSync(args: {
   const { userId, provider, mode, now, step } = args;
   const startedAt = now;
 
-  // Реальный connectionId присвоен Nango и хранится в connections (детерминированной
-  // схемы больше нет). Событие несёт только userId+provider, поэтому резолвим id из
-  // БД. Нет активной строки (отключили между эмиссией и обработкой) → синкать нечего;
-  // фиксируем в аудите и выходим без проброса (ретрай не транзиентный, не поможет).
   const connectionId = await step.run("resolve-connection", () =>
     resolveConnectionId(userId, provider),
   );
@@ -95,10 +83,7 @@ export async function runProviderSync(args: {
 
     return { rowsWritten };
   } catch (err) {
-    // Ошибку кладём в аудит и пробрасываем — Inngest ретраит с exponential
-    // backoff. Статус connection НЕ роняем в 'error': cron скоупит по 'active', и
-    // разовый 429 иначе навсегда бы вывел connection из синка. Провал виден в
-    // sync_runs; 'error' оставлен явному auth-revoke, не транзиентному сбою.
+    // Статус connection НЕ роняем в 'error': крон скоупит по 'active', и разовый 429 навсегда выкинул бы connection из синка.
     await step.run("record-error", () =>
       recordSyncRun({
         userId,
@@ -114,14 +99,12 @@ export async function runProviderSync(args: {
   }
 }
 
-// Обрезаем сообщение ошибки провайдера/Nango: даже если оно случайно несёт
-// URL с хинтом на секрет/PII, в БД уходит короткая безопасная выжимка.
+// Сообщение провайдера может тащить URL с хинтом на секрет, поэтому в БД уходит только огрызок.
 function safeErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   return raw.slice(0, 300);
 }
 
-// Реальный Nango connectionId активной connection пары (userId, provider).
 async function resolveConnectionId(
   userId: string,
   provider: Provider,
@@ -152,10 +135,6 @@ async function touchConnectionSynced(
     );
 }
 
-// ─── Fetch-дispatch (тонкая склейка Nango proxy → чистый нормализатор) ──
-// Специфика endpoint'ов/скоупа (repo/package) финализируется против живого
-// Nango-интеграшена; чистая нормализация (тестируемая часть) от этого не зависит.
-
 function sinceUnix(now: Date, days: number): number {
   return Math.floor(now.getTime() / 1000) - days * 86400;
 }
@@ -174,8 +153,6 @@ async function fetchProvider(args: {
 
   switch (provider) {
     case "stripe": {
-      // Все страницы окна, иначе >100 charge/день → занижённая выручка, которую
-      // upsert затем закрепляет перезаписью. Курсор — starting_after=id последнего.
       const charges = await collectCursorPages<StripeCharge & { id?: string }>(
         (startingAfter) =>
           nangoProxy<{ data?: (StripeCharge & { id?: string })[]; has_more?: boolean }>(
@@ -213,8 +190,7 @@ async function fetchProvider(args: {
       ];
     }
     case "github": {
-      // Точечная метрика: история звёзд недоступна ретроспективно, бэкфилл даёт
-      // тот же снимок «на сегодня», что и инкремент. Репозиториев может быть >100.
+      // Историю звёзд GitHub задним числом не отдаёт, поэтому бэкфилл тут даёт тот же снимок «на сегодня», что и инкремент.
       const repos = await collectOffsetPages<GithubRepo>(
         (page) =>
           nangoProxy<GithubRepo[]>(provider, connectionId, {
@@ -226,8 +202,6 @@ async function fetchProvider(args: {
       return normalizeGithubStars(repos, userId, toDateBucket(now));
     }
     case "npm": {
-      // npm range API ждёт явный диапазон YYYY-MM-DD:YYYY-MM-DD (не «last-Ndays»).
-      // Пакет резолвит Nango-интеграшен. Историю за окно npm отдаёт per-day.
       const buckets = dateBucketsBack(days, now);
       const range = await nangoProxy<NpmDownloadRange>(provider, connectionId, {
         endpoint: `/downloads/range/${buckets[0]}:${buckets[buckets.length - 1]}`,
@@ -235,8 +209,6 @@ async function fetchProvider(args: {
       return normalizeNpmDownloads(range ?? {}, userId);
     }
     default: {
-      // gumroad/twitter — синк добавляется по мере интеграции; не молча пропускаем
-      // тип, а честно возвращаем пусто (ноль строк в аудите).
       return [];
     }
   }

@@ -1,13 +1,6 @@
-// Деньги без float-дрейфа. Провайдеры (Stripe) отдают суммы в integer minor
-// units (центы). numeric(20,2) в Drizzle возвращается/пишется СТРОКОЙ. Всю
-// арифметику ведём в minor units через BigInt — ни одного промежуточного
-// number/float, чтобы крупные суммы (до 18 знаков numeric) не теряли точность.
-
-// Метку "нет валюты" (счётчики: stars/downloads) держим отдельным ключом, чтобы
-// Map мог группировать и её, не смешивая с валютными суммами.
+// numeric(20,2) Drizzle отдаёт и принимает строкой, поэтому арифметика тут только в minor units на BigInt: float на крупных суммах дрейфует.
 export const NO_CURRENCY = "__none__";
 
-// Minor units → фиксированная строка с 2 знаками ("12345" → "123.45"), без float.
 export function minorUnitsToDecimal(minor: number | bigint): string {
   const asBig = typeof minor === "bigint" ? minor : BigInt(assertInt(minor));
   const neg = asBig < BigInt(0);
@@ -17,7 +10,6 @@ export function minorUnitsToDecimal(minor: number | bigint): string {
   return `${neg ? "-" : ""}${int}.${frac}`;
 }
 
-// Decimal-строка из БД ("123.45", "580", "-0.05") → minor units (BigInt), без float.
 export function decimalToMinorUnits(value: string): bigint {
   const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim());
   if (!m) {
@@ -28,9 +20,7 @@ export function decimalToMinorUnits(value: string): bigint {
   return sign * BigInt(m[2] + frac);
 }
 
-// Суммирование СТРОГО per-currency: USD и EUR никогда не попадают в один SUM.
-// Ключ — код валюты (или NO_CURRENCY для счётчиков). Возвращаем minor-суммы
-// BigInt по каждой валюте отдельно — вызывающий сам решает, как показать.
+// Суммируем строго внутри валюты: USD и EUR не должны попасть в один SUM.
 export function sumMinorByCurrency(
   rows: readonly { value: string; currency: string | null }[],
 ): Map<string, bigint> {

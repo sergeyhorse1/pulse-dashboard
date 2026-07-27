@@ -39,16 +39,12 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
     (view: ConnectionView) => {
       setBusy(view.provider);
 
-      // Connect UI — модалка-iframe, НЕ window.open. Открываем её СИНХРОННО в
-      // обработчике клика (без await до открытия), иначе user-жест «протухает»
-      // за время минта токена и попап-блокер режет окно на первом клике.
+      // Connect UI открываем синхронно в обработчике клика: с любым await до открытия user-жест протухнет и попап-блокер съест окно.
       const nango = new Nango();
       let ui: ConnectUI;
 
       const onEvent = (event: ConnectUIEvent) => {
         if (event.type === "connect") {
-          // Nango присвоил реальный connectionId (session-token флоу) — сервер
-          // сверит владельца перед записью.
           const { connectionId } = event.payload;
           void (async () => {
             let connected = false;
@@ -66,10 +62,7 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
               ui.close();
               setBusy(null);
             }
-            // refresh ПОСЛЕ закрытия модалки: пока iframe-оверлей открыт, refetch
-            // server-компонента не долетал до видимого дерева (список висел stale
-            // до перезагрузки). Закрыли → refresh в transition → строка Connected
-            // появляется сразу.
+            // Только после ui.close(): пока iframe-оверлей открыт, refresh не долетает до видимого дерева и список висит stale.
             if (connected) {
               React.startTransition(() => {
                 router.refresh();
@@ -85,15 +78,11 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
       };
 
       ui = nango.openConnectUI({
-        // connectUrl = NEXT_PUBLIC_NANGO_CONNECT_URL = API-хост Nango → apiURL.
-        // UI-iframe грузится с baseURL по умолчанию (connect.nango.dev).
         apiURL: connectUrl,
         detectClosedAuthWindow: true,
         onEvent,
       });
 
-      // Токен минтим ПОСЛЕ открытия UI и скармливаем уже открытой модалке —
-      // так между кликом и window.open нет await.
       void (async () => {
         const sess = await startConnectSession(view.provider);
         if (!sess.ok) {
@@ -131,8 +120,6 @@ export function ProviderConnections({ connectUrl, connections }: Props) {
   const runSync = React.useCallback(async (view: ConnectionView) => {
     setBusy(view.provider);
     try {
-      // Кнопка эмитит sync.requested — та же воронка, что и cron (троттлинг/
-      // concurrency/ретраи Inngest). Не отдельный force-путь.
       const res = await requestSync(view.provider);
       if (!res.ok) {
         toast.error(res.error);

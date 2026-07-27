@@ -9,8 +9,6 @@ const STATUS_META: Record<ConnectionStatus, { label: string; dot: string }> = {
   none: { label: "Not connected", dot: "bg-muted-foreground/50" },
 };
 
-// Смысл несёт ТЕКСТ (не только цвет) → WCAG 1.4.1. Дот — декоративный
-// индикатор, aria-hidden; текст бейджа нейтральный (высокий контраст).
 export function ConnectionStatusBadge({
   status,
 }: {

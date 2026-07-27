@@ -13,8 +13,6 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// ─── Enums ───────────────────────────────────────────────────────────
-
 export const providerEnum = pgEnum("provider", [
   "stripe",
   "gumroad",
@@ -43,8 +41,6 @@ export const syncStatusEnum = pgEnum("sync_status", [
   "error",
   "partial",
 ]);
-
-// ─── Auth.js v5 tables ──────────────────────────────────────────────
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -92,8 +88,6 @@ export const verificationTokens = pgTable(
   (t) => [primaryKey({ columns: [t.identifier, t.token] })],
 );
 
-// ─── Connections ─────────────────────────────────────────────────────
-
 export const connections = pgTable(
   "connections",
   {
@@ -107,12 +101,8 @@ export const connections = pgTable(
     lastSyncedAt: timestamp("last_synced_at", { mode: "date" }),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   },
-  // Идемпотентность connect: одна строка на (пользователь, провайдер) —
-  // повторный connect делает upsert по этому ключу, не плодит дубль.
   (t) => [unique("uq_connection_user_provider").on(t.userId, t.provider)],
 );
-
-// ─── Metric Snapshots ────────────────────────────────────────────────
 
 export const metricSnapshots = pgTable(
   "metric_snapshots",
@@ -130,18 +120,12 @@ export const metricSnapshots = pgTable(
   },
   (t) => [
     unique("uq_snapshot").on(t.userId, t.provider, t.metric, t.date),
-    // Дашборд-агрегации: фильтр userId+provider+metric, range по date.
     index("idx_snapshot_lookup").on(t.userId, t.provider, t.metric, t.date),
-    // MetricsTable сортирует по date/value в рамках одного userId. Композит
-    // выше не помогает упорядочить по date/value (provider/metric идут раньше в
-    // ключе) → был seq-scan. Отдельные (userId,date)/(userId,value) дают
-    // index-scan под LIMIT-страницу.
+    // Композит выше не годится для сортировки по date/value: provider и metric идут в ключе раньше, отсюда был seq-scan.
     index("idx_snapshot_user_date").on(t.userId, t.date),
     index("idx_snapshot_user_value").on(t.userId, t.value),
   ],
 );
-
-// ─── Sync Runs ───────────────────────────────────────────────────────
 
 export const syncRuns = pgTable("sync_runs", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -155,8 +139,6 @@ export const syncRuns = pgTable("sync_runs", {
   rowsWritten: integer("rows_written").default(0).notNull(),
   error: text("error"),
 });
-
-// ─── Relations ───────────────────────────────────────────────────────
 
 export const usersRelations = relations(users, ({ many }) => ({
   accounts: many(accounts),

@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Сессию из setup-проекта гасим намеренно: проверяем путь посетителя по ссылке
-// из README, у которого куки нет.
+// Сессию из setup-проекта гасим намеренно: тут путь посетителя по ссылке из README, у него куки нет.
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe("лендинг", () => {

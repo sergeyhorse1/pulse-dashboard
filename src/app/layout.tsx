@@ -21,8 +21,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Акцент из cookie применяем на SSR (без FOUC). data-accent детерминирован →
-  // не конфликтует с suppressHydrationWarning.
+  // Акцент ставим прямо на SSR, иначе на первый кадр прилетит дефолтная палитра.
   const accent = parseAccent((await cookies()).get(ACCENT_COOKIE)?.value);
 
   return (
@@ -33,7 +32,6 @@ export default async function RootLayout({
       data-accent={accent}
     >
       <body className="font-sans antialiased">
-        {/* next-themes сам инжектит anti-FOUC inline-скрипт до гидрации; класс на <html>. */}
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

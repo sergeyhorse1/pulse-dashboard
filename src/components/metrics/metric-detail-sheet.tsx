@@ -51,8 +51,6 @@ type SheetProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-// Drawer ленив (dynamic import) → и Tanstack Query живёт только здесь, вне
-// initial-бандла страницы. Свой QueryClient на этот поддерево.
 export function MetricDetailSheet(props: SheetProps) {
   const [client] = useState(
     () =>

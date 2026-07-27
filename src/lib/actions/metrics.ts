@@ -12,9 +12,6 @@ import {
 } from "@/lib/search-params";
 import type { Provider } from "@/lib/providers";
 
-// Клиент присылает те же строковые ключи, что живут в URL — валидируем ТЕМ ЖЕ
-// путём, что и страница (parseMetricsParams). Ни page/pageSize/sort/фильтры от
-// клиента не доверенные: битьё → дефолт, pageSize сверх потолка → кламп.
 export type MetricsQueryInput = Record<string, string | undefined>;
 
 export type MetricRow = {
@@ -46,8 +43,6 @@ export type SnapshotDetail = {
   lastSyncRun: SyncRunView | null;
 };
 
-// LIKE-спецсимволы в поисковом терме экранируем — иначе `%`/`_` из ввода стали бы
-// подстановками (недоверенный ввод не должен управлять формой запроса).
 function escapeLike(term: string): string {
   return term.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
@@ -65,8 +60,6 @@ function buildWhere(userId: string, params: MetricsParams) {
   if (params.to) conditions.push(lte(metricSnapshots.date, params.to));
 
   if (params.search) {
-    // provider/metric — enum-колонки: приводим к text для ILIKE. currency —
-    // уже text. Поиск по человекочитаемым полям строки (не по value-числу).
     const pattern = `%${escapeLike(params.search)}%`;
     const term = or(
       ilike(sql`${metricSnapshots.provider}::text`, pattern),
@@ -79,9 +72,6 @@ function buildWhere(userId: string, params: MetricsParams) {
   return and(...conditions);
 }
 
-// Server Action: middleware НЕ покрывает actions — сами зовём auth() и скоупим
-// выборку по session userId (юзер не видит чужие снапшоты). manual-mode:
-// отдаём МАКСИМУМ pageSize строк (LIMIT в запросе), клиент ничего не дорезает.
 export async function getMetrics(
   input: MetricsQueryInput,
 ): Promise<MetricsResult> {
@@ -97,14 +87,11 @@ export async function getMetrics(
   const sortColumn =
     params.sort === "value" ? metricSnapshots.value : metricSnapshots.date;
   const direction = params.order === "asc" ? asc : desc;
-  // Стабильный тай-брейкер по id: без него OFFSET-пагинация при равных
-  // date/value может пропускать/дублировать строки между страницами.
+  // Тай-брейкер по id обязателен: при равных date/value OFFSET-пагинация иначе теряет и дублирует строки.
   const orderBy = [direction(sortColumn), asc(metricSnapshots.id)];
   const offset = (params.page - 1) * params.pageSize;
 
-  // Один round-trip: `count(*) over()` считает всю выборку до LIMIT и едет в
-  // каждой строке-странице. Экономит сетевой round-trip (Neon HTTP network-bound)
-  // vs отдельный count-запрос. LIMIT — manual-mode потолок: не больше pageSize.
+  // count(*) over() едет в каждой строке страницы: на Neon HTTP это дешевле второго round-trip за count.
   const result = await db
     .select({
       id: metricSnapshots.id,
@@ -123,8 +110,6 @@ export async function getMetrics(
 
   const rows: MetricRow[] = result.map(({ total: _total, ...row }) => row);
 
-  // window-count едет только в возвращённых строках. Пустая НЕ первая страница
-  // (перелёт за конец выборки) их не содержит → добираем count отдельным запросом.
   let totalCount = result.length > 0 ? Number(result[0].total) : 0;
   if (result.length === 0 && params.page > 1) {
     const totals = await db
@@ -142,8 +127,6 @@ export async function getMetrics(
   };
 }
 
-// Детали строки для drawer: сам снапшот (скоуп по userId, чужой id → null) +
-// последний sync_run по тому же провайдеру. auth() внутри — как getMetrics.
 export async function getSnapshotDetail(
   rawId: unknown,
 ): Promise<SnapshotDetail> {

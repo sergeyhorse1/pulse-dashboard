@@ -1,9 +1,4 @@
-// Пагинация провайдеров. Без неё синк тянет одну страницу (limit 100) и, из-за
-// upsert `set = excluded.value`, ПЕРЕЗАПИСЫВАЕТ уже записанную корректную метрику
-// усечённой (выручка/MRR/stars навсегда занижаются, каждый синк подтверждает
-// заниженное). Поэтому собираем ВСЕ страницы окна, с потолком на число страниц.
-
-// Курсорная пагинация (Stripe list: `has_more` + `starting_after` = id последнего).
+// Собираем все страницы окна: на одной синк перезапишет уже корректную метрику усечённой, и заниженное значение закрепится навсегда.
 export async function collectCursorPages<T extends { id?: string }>(
   fetchPage: (startingAfter?: string) => Promise<{ data: T[]; hasMore: boolean }>,
   maxPages = 50,
@@ -15,12 +10,11 @@ export async function collectCursorPages<T extends { id?: string }>(
     items.push(...data);
     if (!hasMore || data.length === 0) return items;
     cursor = data[data.length - 1]?.id;
-    if (cursor === undefined) return items; // нечем двигать курсор — стоп, не крутим впустую
+    if (cursor === undefined) return items;
   }
   return items;
 }
 
-// Постраничная по индексу (GitHub `page`): страница короче pageSize → последняя.
 export async function collectOffsetPages<T>(
   fetchPage: (page: number) => Promise<T[]>,
   pageSize: number,

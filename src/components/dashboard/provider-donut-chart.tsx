@@ -21,9 +21,6 @@ export default function ProviderDonutChart({
 }) {
   const reduced = usePrefersReducedMotion();
 
-  // Конфиг keyed по провайдеру → легенда/тултип берут человеко-читаемое имя.
-  // Идентичность несёт подпись легенды, не только цвет (relief-правило: часть
-  // категориальных оттенков <3:1 на белой карточке — validated).
   const config = useMemo<ChartConfig>(
     () =>
       Object.fromEntries(

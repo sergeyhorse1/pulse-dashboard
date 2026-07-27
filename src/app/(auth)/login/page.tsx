@@ -3,7 +3,7 @@ import { isDemoLoginAllowed } from "@/lib/demo";
 import { env } from "@/lib/env";
 
 export default function LoginPage() {
-  // Тот же предикат, что и в guard'е — иначе кнопка и реальное разрешение разъезжаются.
+  // Предикат тот же, что в guard'е: иначе кнопка покажется там, где вход всё равно запрещён.
   const showDemo = isDemoLoginAllowed({
     nodeEnv: process.env.NODE_ENV,
     demoLoginEnabled: env.ENABLE_DEMO_LOGIN,

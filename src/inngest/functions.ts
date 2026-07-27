@@ -9,18 +9,12 @@ import type { Provider } from "@/lib/sync/types";
 import { connectionCreated, inngest, syncRequested } from "./client";
 import { runProviderSync, type StepLike } from "./sync-core";
 
-// Граница с генериками Inngest: настоящий step.run возвращает Promise<Jsonify<T>>
-// (значения шага сериализуются durable). Наши шаги возвращают чистый JSON
-// (строки/числа/null) — Jsonify их не меняет; приводим step к минимальному
-// контракту StepLike, чтобы ядро оставалось юнит-тестируемым фейком.
+// Срезаем генерики step.run до StepLike: шаги и так возвращают чистый JSON, зато ядро можно подменить фейком в тестах.
 function asStep(step: unknown): StepLike {
   return step as StepLike;
 }
 
-// Потолок одновременных синков НА ПРОВАЙДЕРА. У каждой sync-функции свой лимит
-// (функция = провайдер), поэтому rate limits одного провайдера не топят другой.
 const SYNC_CONCURRENCY = 5;
-// 5 attempts с exponential backoff (дефолт Inngest) — на 429/сеть провайдера.
 const SYNC_RETRIES = 4;
 
 async function activeConnections(
@@ -37,7 +31,7 @@ async function activeConnections(
       ),
     );
 
-  // Тот же предикат, что и в мутирующих экшнах: правило «аккаунт заморожен» должно быть одно.
+  // Предикат тот же, что и в мутирующих экшнах: правило «аккаунт заморожен» должно жить в одном месте.
   return rows
     .filter(
       (row) =>
@@ -49,8 +43,6 @@ async function activeConnections(
     .map((row) => ({ userId: row.userId }));
 }
 
-// Cron эмитит sync.requested на КАЖДУЮ активную connection провайдера. Сама
-// запись снапшотов — уже в sync-функции (единая воронка), не здесь.
 function refreshCron(provider: Provider, id: string, cron: string) {
   return inngest.createFunction(
     { id, triggers: [{ cron }] },
@@ -74,9 +66,6 @@ function refreshCron(provider: Provider, id: string, cron: string) {
   );
 }
 
-// Одна sync-функция на провайдера. Триггер — sync.requested, отфильтрованный по
-// provider (CEL if). Concurrency-лимит функции = лимит на провайдера. Ретраи не
-// плодят дубли: запись идёт upsert'ом (step.run каждый шаг durable).
 function syncFn(provider: Provider, id: string) {
   return inngest.createFunction(
     {
@@ -110,9 +99,6 @@ export const syncStripe = syncFn("stripe", "sync-stripe");
 export const syncGithub = syncFn("github", "sync-github");
 export const syncNpm = syncFn("npm", "sync-npm");
 
-// Начальный бэкфилл 90 дней при подключении — тот же upsert-путь, что и синк
-// (не отдельная ветка идемпотентности). Concurrency скоуплен по провайдеру (CEL
-// key), чтобы бэкфиллы разных провайдеров не делили один лимит.
 export const backfillConnection = inngest.createFunction(
   {
     id: "backfill-connection",

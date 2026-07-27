@@ -41,8 +41,7 @@ export function UserMenu({ name, email, image }: UserMenuProps) {
           />
         }
       >
-        {/* Аватар/инициалы декоративны — доступное имя кнопки несёт aria-label.
-            Без aria-hidden видимый текст «DU» ≠ aria-label → label-content-name-mismatch. */}
+        {/* Без aria-hidden видимое «DU» разойдётся с aria-label кнопки и axe даст label-content-name-mismatch. */}
         <Avatar size="sm" aria-hidden>
           {image ? <AvatarImage src={image} alt="" /> : null}
           <AvatarFallback>{initials(name, email)}</AvatarFallback>

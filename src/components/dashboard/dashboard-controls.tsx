@@ -23,14 +23,12 @@ const PROVIDER_LABEL: Record<Provider, string> = {
   twitter: "Twitter / X",
 };
 
-// YYYY-MM-DD → Date (локальная полночь: календарь работает в календарных днях).
+// Календарь живёт в локальных днях, поэтому и парсим, и печатаем по локальным компонентам: toISOString у полуночи сдвинет день.
 function parseDay(day: string): Date {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
 
-// Date → YYYY-MM-DD по ЛОКАЛЬНЫМ компонентам (выбранный в календаре день, без
-// TZ-сдвига, который дал бы toISOString у полуночи).
 function formatDay(date: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
@@ -66,7 +64,7 @@ export function DashboardControls({
   });
 
   function commit(next: URLSearchParams) {
-    next.delete("page"); // смена фильтра сбрасывает пагинацию
+    next.delete("page");
     startTransition(() => {
       const qs = next.toString();
       router.push(qs ? `${pathname}?${qs}` : pathname);
