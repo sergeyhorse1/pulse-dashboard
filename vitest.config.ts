@@ -20,10 +20,16 @@ export default defineConfig({
       // UI-компоненты меряет e2e, а не покрытие: их доля размывала бы порог
       // до бессмысленного, поэтому .tsx под include не попадает.
       include: ["src/lib/**", "src/features/**/*.ts"],
-      // Исключаем только контейнеры (сами тесты и seed-скрипт). Файлы вида
+      // Исключаем только контейнеры (сами тесты и seed-скрипт) и поимённо два
+      // клиентских хука, которые целиком проверяет e2e. Файлы вида
       // types/constants НЕ исключаем: под таким фильтром рантайм публичного API
       // уезжает из-под порога незамеченным.
-      exclude: ["**/*.test.{ts,tsx}", "src/db/seed.ts"],
+      exclude: [
+        "**/*.test.{ts,tsx}",
+        "src/db/seed.ts",
+        "src/features/metrics/column-visibility.ts",
+        "src/features/metrics/use-metrics-url.ts",
+      ],
       thresholds: {
         statements: 82,
         branches: 75,
