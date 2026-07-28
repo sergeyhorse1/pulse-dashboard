@@ -8,8 +8,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Отменяем только прогоны pull request: на main эти проверки обязательные,
-  # обрывать их нельзя.
+  # отменяем только PR-прогоны: на main проверки обязательные, обрывать нельзя
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -27,9 +26,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Тот же прогон держит и архитектурные границы: boundaries/dependencies
-      # (фича не тянет фичу, shared не тянет фичу), boundaries/no-unknown-files
-      # и import/no-cycle настроены в eslint.config.mjs.
+      # тут же держатся архитектурные границы: boundaries-правила в eslint.config.mjs
       - name: Lint and module boundaries
         run: pnpm lint
 
@@ -94,8 +91,7 @@ jobs:
             exit 1
           fi
 
-      # Ключ кэша — хэш локфайла, а не версия строкой: после апгрейда браузеры
-      # скачиваются заново и кэш пересохраняется под новым ключом.
+      # ключ по хэшу локфайла, а не по версии строкой: после апгрейда кэш пересоберётся
       - name: Cache browser binaries
         uses: actions/cache@v4
         with:
@@ -105,8 +101,7 @@ jobs:
       - name: Install browser
         run: pnpm exec playwright install --with-deps chromium
 
-      # Схема и демо-данные должны лежать в базе ДО прогона: без них браузерные
-      # тесты падают на пустом дашборде.
+      # схема и демо-данные нужны до прогона: иначе браузерные тесты падают на пустом дашборде
       - name: Apply database schema
         run: pnpm exec drizzle-kit push --force
       - name: Load demo data
