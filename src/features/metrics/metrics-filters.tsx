@@ -12,10 +12,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { METRICS, METRIC_LABEL, type Metric } from "@/lib/metrics";
-import { PROVIDERS, type Provider } from "@/lib/providers";
+import { PROVIDERS, PROVIDER_LABEL, type Provider } from "@/lib/providers";
 import type { MetricsParams } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
-import { PROVIDER_LABEL } from "./format";
 
 function parseDay(day: string): Date {
   const [y, m, d] = day.split("-").map(Number);

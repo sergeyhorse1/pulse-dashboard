@@ -17,8 +17,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { METRIC_LABEL } from "@/lib/metrics";
+import { PROVIDER_LABEL } from "@/lib/providers";
 import { getSnapshotDetail, type MetricRow } from "./actions";
-import { PROVIDER_LABEL, formatMetricValue } from "./format";
+import { formatMetricValue } from "./format";
 
 const SYNC_STATUS_LABEL: Record<string, string> = {
   success: "Success",

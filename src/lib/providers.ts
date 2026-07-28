@@ -21,6 +21,10 @@ export const PROVIDER_META: Record<Provider, ProviderMeta> = {
   twitter: { label: "Twitter / X", blurb: "Follower count" },
 };
 
+export const PROVIDER_LABEL = Object.fromEntries(
+  PROVIDERS.map((provider) => [provider, PROVIDER_META[provider].label]),
+) as Record<Provider, string>;
+
 // Совпадение со слагом не случайно: интеграции в Nango Cloud заведены под этими же id.
 export function providerConfigKey(provider: Provider): string {
   return provider;

@@ -1,14 +1,5 @@
 import { METRIC_KIND } from "@/lib/metric-kind";
 import type { Metric } from "@/lib/metrics";
-import type { Provider } from "@/lib/providers";
-
-export const PROVIDER_LABEL: Record<Provider, string> = {
-  stripe: "Stripe",
-  gumroad: "Gumroad",
-  github: "GitHub",
-  npm: "npm",
-  twitter: "Twitter / X",
-};
 
 const CURRENCY_SYMBOL: Record<string, string> = {
   usd: "$",

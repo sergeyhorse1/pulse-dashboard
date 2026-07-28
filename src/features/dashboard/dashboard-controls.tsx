@@ -13,15 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { PROVIDERS, type Provider } from "@/lib/providers";
-
-const PROVIDER_LABEL: Record<Provider, string> = {
-  stripe: "Stripe",
-  gumroad: "Gumroad",
-  github: "GitHub",
-  npm: "npm",
-  twitter: "Twitter / X",
-};
+import { PROVIDERS, PROVIDER_LABEL, type Provider } from "@/lib/providers";
 
 // Календарь живёт в локальных днях, поэтому и парсим, и печатаем по локальным компонентам: toISOString у полуночи сдвинет день.
 function parseDay(day: string): Date {

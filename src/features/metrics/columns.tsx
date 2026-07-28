@@ -4,8 +4,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { Badge } from "@/components/ui/badge";
 import { METRIC_LABEL } from "@/lib/metrics";
+import { PROVIDER_LABEL } from "@/lib/providers";
 import type { MetricRow } from "./actions";
-import { PROVIDER_LABEL, formatMetricValue } from "./format";
+import { formatMetricValue } from "./format";
 
 function formatDate(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
