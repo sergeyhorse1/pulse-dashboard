@@ -5,12 +5,9 @@ import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql } from "dr
 import { metricSnapshots, syncRuns } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import {
-  parseMetricsParams,
-  type MetricName,
-  type MetricsParams,
-} from "@/lib/search-params";
+import type { Metric } from "@/lib/metrics";
 import type { Provider } from "@/lib/providers";
+import { parseMetricsParams, type MetricsParams } from "@/lib/search-params";
 
 export type MetricsQueryInput = Record<string, string | undefined>;
 
@@ -18,7 +15,7 @@ export type MetricRow = {
   id: string;
   date: string;
   provider: Provider;
-  metric: MetricName;
+  metric: Metric;
   value: string;
   currency: string | null;
 };

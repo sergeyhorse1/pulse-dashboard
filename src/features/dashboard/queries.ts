@@ -4,7 +4,7 @@ import { and, eq, gte, inArray, lte } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { metricSnapshots } from "@/db/schema";
-import type { Provider } from "@/types/snapshot";
+import type { Provider } from "@/lib/providers";
 import { buildDashboard, type DashboardData } from "./build";
 import { resolvePeriod } from "./period";
 

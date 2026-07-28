@@ -16,7 +16,8 @@ import {
 } from "./normalize";
 import { collectCursorPages, collectOffsetPages } from "./paginate";
 import { recordSyncRun, upsertSnapshots } from "./snapshots";
-import type { Provider, SnapshotInput } from "@/types/snapshot";
+import type { Provider } from "@/lib/providers";
+import type { SnapshotInput } from "@/types/snapshot";
 
 export type StepLike = {
   run<T>(id: string, fn: () => Promise<T>): Promise<T>;

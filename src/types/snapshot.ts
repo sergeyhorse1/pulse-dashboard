@@ -1,7 +1,5 @@
-import type { metricEnum, providerEnum } from "@/db/schema";
-
-export type Provider = (typeof providerEnum.enumValues)[number];
-export type Metric = (typeof metricEnum.enumValues)[number];
+import type { Metric } from "@/lib/metrics";
+import type { Provider } from "@/lib/providers";
 
 export type SnapshotInput = {
   userId: string;

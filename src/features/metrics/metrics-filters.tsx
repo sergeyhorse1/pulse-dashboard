@@ -11,15 +11,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { METRICS, METRIC_LABEL, type Metric } from "@/lib/metrics";
+import { PROVIDERS, type Provider } from "@/lib/providers";
+import type { MetricsParams } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
-import { METRIC_LABEL, PROVIDER_LABEL } from "./format";
-import {
-  METRICS,
-  PROVIDERS,
-  type MetricName,
-  type MetricsParams,
-  type Provider,
-} from "@/lib/search-params";
+import { PROVIDER_LABEL } from "./format";
 
 function parseDay(day: string): Date {
   const [y, m, d] = day.split("-").map(Number);
@@ -48,7 +44,7 @@ export function MetricsFilters({
 }: {
   params: MetricsParams;
   onToggleProvider: (provider: Provider) => void;
-  onToggleMetric: (metric: MetricName) => void;
+  onToggleMetric: (metric: Metric) => void;
   onDateRange: (from: string | null, to: string | null) => void;
   onClear: () => void;
 }) {

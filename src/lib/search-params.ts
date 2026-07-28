@@ -1,24 +1,7 @@
 import { z } from "zod";
 
-// Значения дублируют pgEnum из db/schema.ts плоским списком, чтобы не тянуть drizzle в клиентский бандл.
-export const PROVIDERS = [
-  "stripe",
-  "gumroad",
-  "github",
-  "npm",
-  "twitter",
-] as const;
-export type Provider = (typeof PROVIDERS)[number];
-
-export const METRICS = [
-  "mrr",
-  "revenue",
-  "net_revenue",
-  "stars",
-  "downloads",
-  "followers",
-] as const;
-export type MetricName = (typeof METRICS)[number];
+import { METRICS, type Metric } from "@/lib/metrics";
+import { PROVIDERS, type Provider } from "@/lib/providers";
 
 const SORT_FIELDS = ["date", "value"] as const;
 const SORT_ORDERS = ["asc", "desc"] as const;
@@ -73,9 +56,9 @@ const metricList = z
           .map((s) => s.trim())
           .filter((s) => valid.has(s)),
       ),
-    ) as MetricName[];
+    ) as Metric[];
   })
-  .catch([] as MetricName[]);
+  .catch([] as Metric[]);
 
 const sort = z.enum(SORT_FIELDS).catch("date");
 const order = z.enum(SORT_ORDERS).catch("desc");

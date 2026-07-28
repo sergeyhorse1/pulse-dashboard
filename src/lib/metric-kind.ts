@@ -1,4 +1,4 @@
-import type { Metric } from "@/types/snapshot";
+import type { Metric } from "@/lib/metrics";
 
 export type MetricKind = "money" | "count";
 

@@ -13,7 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { PROVIDERS, type Provider } from "@/lib/search-params";
+import { PROVIDERS, type Provider } from "@/lib/providers";
 
 const PROVIDER_LABEL: Record<Provider, string> = {
   stripe: "Stripe",

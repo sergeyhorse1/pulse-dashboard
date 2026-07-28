@@ -13,13 +13,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const providerEnum = pgEnum("provider", [
-  "stripe",
-  "gumroad",
-  "github",
-  "npm",
-  "twitter",
-]);
+import { METRICS } from "@/lib/metrics";
+import { PROVIDERS } from "@/lib/providers";
+
+// Enum деривится от константы, а не наоборот: список нужен клиенту, а drizzle в клиентский бандл ехать не должен.
+export const providerEnum = pgEnum("provider", PROVIDERS);
 
 export const connectionStatusEnum = pgEnum("connection_status", [
   "active",
@@ -27,14 +25,7 @@ export const connectionStatusEnum = pgEnum("connection_status", [
   "disconnected",
 ]);
 
-export const metricEnum = pgEnum("metric", [
-  "mrr",
-  "revenue",
-  "net_revenue",
-  "stars",
-  "downloads",
-  "followers",
-]);
+export const metricEnum = pgEnum("metric", METRICS);
 
 export const syncStatusEnum = pgEnum("sync_status", [
   "success",

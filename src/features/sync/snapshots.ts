@@ -3,7 +3,8 @@ import { sql } from "drizzle-orm";
 import { metricSnapshots, syncRuns } from "@/db/schema";
 import { db } from "@/lib/db";
 
-import type { Provider, SnapshotInput } from "@/types/snapshot";
+import type { Provider } from "@/lib/providers";
+import type { SnapshotInput } from "@/types/snapshot";
 
 const BATCH_SIZE = 100; // Neon HTTP payload-лимит
 

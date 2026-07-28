@@ -4,7 +4,7 @@ import { connections, users } from "@/db/schema";
 import { db } from "@/lib/db";
 import { isDemoReadOnly } from "@/lib/demo";
 import { env } from "@/lib/env";
-import type { Provider } from "@/types/snapshot";
+import type { Provider } from "@/lib/providers";
 
 import { connectionCreated, inngest, syncRequested } from "@/lib/inngest";
 import { runProviderSync, type StepLike } from "./sync-core";

@@ -7,23 +7,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { METRIC_LABEL } from "@/lib/metrics";
 import { cn } from "@/lib/utils";
-import type { Metric } from "@/types/snapshot";
 import {
   formatKpiDelta,
   formatKpiValue,
   type Direction,
   type Kpi,
 } from "./kpi";
-
-const METRIC_LABEL: Record<Metric, string> = {
-  mrr: "MRR",
-  revenue: "Revenue",
-  net_revenue: "Net revenue",
-  stars: "Stars",
-  downloads: "Downloads",
-  followers: "Followers",
-};
 
 // Направление дельты дублируем иконкой и знаком: одним цветом его показывать нельзя (WCAG 1.4.1).
 const DIRECTION_CLASS: Record<Direction, string> = {

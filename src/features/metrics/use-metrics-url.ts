@@ -3,12 +3,12 @@
 import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import type { Metric } from "@/lib/metrics";
+import type { Provider } from "@/lib/providers";
 import {
   DEFAULT_PAGE_SIZE,
   parseMetricsParams,
-  type MetricName,
   type MetricsParams,
-  type Provider,
 } from "@/lib/search-params";
 
 type SortField = MetricsParams["sort"];
@@ -116,7 +116,7 @@ export function useMetricsUrl() {
     setPageSize,
     setSearch,
     toggleProvider: (p: Provider) => toggleFromList("providers", p),
-    toggleMetric: (m: MetricName) => toggleFromList("metrics", m),
+    toggleMetric: (m: Metric) => toggleFromList("metrics", m),
     setDateRange,
     clearFilters,
   };

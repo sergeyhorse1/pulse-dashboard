@@ -1,8 +1,12 @@
-import { providerEnum } from "@/db/schema";
+export const PROVIDERS = [
+  "stripe",
+  "gumroad",
+  "github",
+  "npm",
+  "twitter",
+] as const;
 
-export type Provider = (typeof providerEnum.enumValues)[number];
-
-export const PROVIDERS = providerEnum.enumValues;
+export type Provider = (typeof PROVIDERS)[number];
 
 type ProviderMeta = {
   label: string;

@@ -1,9 +1,10 @@
-import type { Metric, Provider } from "@/types/snapshot";
 import {
   METRIC_AGGREGATION,
   METRIC_KIND,
   type MetricKind,
 } from "@/lib/metric-kind";
+import type { Metric } from "@/lib/metrics";
+import type { Provider } from "@/lib/providers";
 import { decimalToMinorUnits, minorUnitsToDecimal } from "@/lib/money";
 
 export type SnapshotRow = {

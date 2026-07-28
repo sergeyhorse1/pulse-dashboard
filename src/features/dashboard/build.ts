@@ -1,4 +1,4 @@
-import type { Metric } from "@/types/snapshot";
+import type { Metric } from "@/lib/metrics";
 import { computeKpi, type Kpi, type SnapshotRow } from "./kpi";
 import {
   revenueByDay,

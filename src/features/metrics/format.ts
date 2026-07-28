@@ -1,6 +1,6 @@
 import { METRIC_KIND } from "@/lib/metric-kind";
+import type { Metric } from "@/lib/metrics";
 import type { Provider } from "@/lib/providers";
-import type { MetricName } from "@/lib/search-params";
 
 export const PROVIDER_LABEL: Record<Provider, string> = {
   stripe: "Stripe",
@@ -8,15 +8,6 @@ export const PROVIDER_LABEL: Record<Provider, string> = {
   github: "GitHub",
   npm: "npm",
   twitter: "Twitter / X",
-};
-
-export const METRIC_LABEL: Record<MetricName, string> = {
-  mrr: "MRR",
-  revenue: "Revenue",
-  net_revenue: "Net revenue",
-  stars: "Stars",
-  downloads: "Downloads",
-  followers: "Followers",
 };
 
 const CURRENCY_SYMBOL: Record<string, string> = {
@@ -30,7 +21,7 @@ function group(intDigits: string): string {
 }
 
 export function formatMetricValue(
-  metric: MetricName,
+  metric: Metric,
   value: string,
   currency: string | null,
 ): string {
