@@ -2,7 +2,7 @@ import "server-only";
 
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { eq } from "drizzle-orm";
-import NextAuth from "next-auth";
+import NextAuth, { AuthError } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
 import { Resend as ResendClient } from "resend";
@@ -36,16 +36,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Resend({
       apiKey: env.RESEND_API_KEY,
       from: env.EMAIL_FROM,
+      // Обычный Error Auth.js глотает и уводит на pages.error; вызывающему коду он отдаёт только AuthError.
       async sendVerificationRequest({ identifier: email, url }) {
         const resend = new ResendClient(env.RESEND_API_KEY);
-        const { error } = await resend.emails.send({
-          from: env.EMAIL_FROM,
-          to: email,
-          subject: "Sign in to Pulse",
-          react: MagicLinkEmail({ url }),
-        });
-        if (error) {
-          throw new Error(`Failed to send magic link: ${error.name}`);
+        try {
+          const { error } = await resend.emails.send({
+            from: env.EMAIL_FROM,
+            to: email,
+            subject: "Sign in to Pulse",
+            react: MagicLinkEmail({ url }),
+          });
+          if (error) {
+            throw new Error(error.name);
+          }
+        } catch (cause) {
+          throw new AuthError("Failed to send magic link", { cause });
         }
       },
     }),

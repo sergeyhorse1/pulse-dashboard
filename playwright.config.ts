@@ -38,6 +38,7 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       ENABLE_DEMO_LOGIN: "true",
+      ALLOW_PUBLIC_DEMO: "true",
       AUTH_TRUST_HOST: "true",
     },
   },

@@ -5,8 +5,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { signIn, signOut } from "@/lib/auth";
+import { env } from "@/lib/env";
 
 const DASHBOARD = "/dashboard";
+
+const SEND_FAILED =
+  "We couldn't send a magic link to that address. No email was delivered.";
+const SEND_FAILED_ON_DEMO =
+  "This demo can't email that address, so no link was sent. Use the demo account below to sign in.";
 
 const emailSchema = z.email();
 
@@ -26,7 +32,9 @@ export async function magicLinkSignIn(
   } catch (error) {
     // На успехе signIn бросает NEXT_REDIRECT, поэтому ловим только AuthError, остальное пробрасываем дальше.
     if (error instanceof AuthError) {
-      return { error: "Could not send the magic link. Try again." };
+      return {
+        error: env.ALLOW_PUBLIC_DEMO ? SEND_FAILED_ON_DEMO : SEND_FAILED,
+      };
     }
     throw error;
   }

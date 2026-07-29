@@ -3,15 +3,17 @@
 import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  demoSignIn,
-  magicLinkSignIn,
-  type LoginState,
-} from "./actions";
+import { demoSignIn, magicLinkSignIn, type LoginState } from "./actions";
 
 const initial: LoginState = {};
 
-export function LoginForm({ showDemo }: { showDemo: boolean }) {
+export function LoginForm({
+  showDemo,
+  mailRestricted,
+}: {
+  showDemo: boolean;
+  mailRestricted: boolean;
+}) {
   const [state, action, pending] = useActionState(magicLinkSignIn, initial);
 
   return (
@@ -33,8 +35,18 @@ export function LoginForm({ showDemo }: { showDemo: boolean }) {
           autoComplete="email"
           placeholder="you@example.com"
           aria-invalid={state.error ? true : undefined}
+          aria-describedby={mailRestricted ? "mail-notice" : undefined}
           className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
         />
+        {mailRestricted ? (
+          <p
+            id="mail-notice"
+            className="text-muted-foreground text-sm text-pretty"
+          >
+            This demo only emails the owner&apos;s inbox. The demo account below
+            signs you in instantly.
+          </p>
+        ) : null}
         {state.error ? (
           <p className="text-destructive-emphasis text-sm" role="alert">
             {state.error}

@@ -13,6 +13,7 @@ export const authConfig = {
   pages: {
     signIn: "/login",
     verifyRequest: "/verify-request",
+    error: "/auth/error",
   },
   session: { strategy: "jwt" },
   providers: [],
