@@ -7,7 +7,7 @@ test.describe("magic link при отказе доставки", () => {
     await page.goto("/login");
 
     await expect(
-      page.getByText("This demo only emails the owner's inbox"),
+      page.getByText("Email sign-in is switched off on this demo"),
     ).toBeVisible();
 
     await page.getByPlaceholder("you@example.com").fill("visitor@example.com");

@@ -12,7 +12,7 @@ const DASHBOARD = "/dashboard";
 const SEND_FAILED =
   "We couldn't send a magic link to that address. No email was delivered.";
 const SEND_FAILED_ON_DEMO =
-  "This demo can't email that address, so no link was sent. Use the demo account below to sign in.";
+  "Email sign-in is switched off on this demo, so no link was sent. Use the demo account below to sign in.";
 
 const emailSchema = z.email();
 

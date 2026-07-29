@@ -43,8 +43,8 @@ export function LoginForm({
             id="mail-notice"
             className="text-muted-foreground text-sm text-pretty"
           >
-            This demo only emails the owner&apos;s inbox. The demo account below
-            signs you in instantly.
+            Email sign-in is switched off on this demo, whatever address you
+            use. The demo account below signs you in instantly.
           </p>
         ) : null}
         {state.error ? (
