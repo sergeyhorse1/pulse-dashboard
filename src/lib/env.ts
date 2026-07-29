@@ -9,6 +9,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_NANGO_CONNECT_URL: z.string().url(),
   INNGEST_EVENT_KEY: z.string().min(1),
   INNGEST_SIGNING_KEY: z.string().min(1),
+  NPM_PACKAGE: z.string().min(1).optional().default("@sergeyhorse/forge"),
   ENABLE_DEMO_LOGIN: z
     .string()
     .optional()

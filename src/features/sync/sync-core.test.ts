@@ -8,6 +8,9 @@ vi.mock("@/lib/nango", () => ({
   nangoProxy: (...a: unknown[]) => nangoProxy(...a),
 }));
 
+const NPM_PACKAGE = "@acme/widgets";
+vi.mock("@/lib/env", () => ({ env: { NPM_PACKAGE: "@acme/widgets" } }));
+
 const upsertSnapshots = vi.fn();
 const recordedRuns: SyncRunResult[] = [];
 vi.mock("./snapshots", () => ({
@@ -71,6 +74,40 @@ describe("runProviderSync — success", () => {
     expect(recordedRuns[0]).toMatchObject({ status: "success", rowsWritten: 1, provider: "stripe" });
     // Успех обновляет lastSyncedAt (touch connection).
     expect(markWhere).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("runProviderSync — npm", () => {
+  it("запрашивает диапазон по пакету, а не по всему реестру", async () => {
+    nangoProxy.mockResolvedValue({
+      downloads: [{ day: "2026-07-03", downloads: 12 }],
+    });
+    upsertSnapshots.mockResolvedValue(1);
+
+    const res = await runProviderSync({
+      userId: "user-1",
+      provider: "npm",
+      mode: "incremental",
+      now: new Date("2026-07-03T12:00:00Z"),
+      step,
+    });
+
+    expect(res).toEqual({ rowsWritten: 1 });
+    expect(nangoProxy).toHaveBeenCalledTimes(1);
+    const request = nangoProxy.mock.calls[0][2] as { endpoint: string };
+    expect(request.endpoint).toBe(
+      `/downloads/range/2026-07-01:2026-07-03/${NPM_PACKAGE}`,
+    );
+    expect(upsertSnapshots.mock.calls[0][0]).toEqual([
+      {
+        userId: "user-1",
+        provider: "npm",
+        metric: "downloads",
+        date: "2026-07-03",
+        value: "12",
+        currency: null,
+      },
+    ]);
   });
 });
 

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { connections } from "@/db/schema";
 import { dateBucketsBack, toDateBucket } from "@/lib/date-bucket";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { nangoProxy } from "@/lib/nango";
 import {
   normalizeGithubStars,
@@ -204,8 +205,9 @@ async function fetchProvider(args: {
     }
     case "npm": {
       const buckets = dateBucketsBack(days, now);
+      // Без пакета в хвосте npm считает скачивания всего реестра, а не наши.
       const range = await nangoProxy<NpmDownloadRange>(provider, connectionId, {
-        endpoint: `/downloads/range/${buckets[0]}:${buckets[buckets.length - 1]}`,
+        endpoint: `/downloads/range/${buckets[0]}:${buckets[buckets.length - 1]}/${env.NPM_PACKAGE}`,
       });
       return normalizeNpmDownloads(range ?? {}, userId);
     }
