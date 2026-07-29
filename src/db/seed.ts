@@ -224,8 +224,14 @@ async function main() {
   console.log("Creating connections...");
   const connectionRows = generateConnections(userId);
   for (const conn of connectionRows) {
-    // Пропускаем любой конфликт: демо-строка не должна затирать реальную connection, заведённую живым Connect-флоу.
-    await db.insert(schema.connections).values(conn).onConflictDoNothing();
+    // Двигаем только дату синка: nangoConnectionId живого Connect-флоу затирать нельзя.
+    await db
+      .insert(schema.connections)
+      .values(conn)
+      .onConflictDoUpdate({
+        target: [schema.connections.userId, schema.connections.provider],
+        set: { lastSyncedAt: endDate },
+      });
   }
   console.log(`  ${connectionRows.length} connections created`);
 
